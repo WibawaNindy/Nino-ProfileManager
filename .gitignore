@@ -1,0 +1,16 @@
+# Dependencies
+node_modules/
+
+# Build outputs
+dist/
+src-tauri/target/
+
+# Local environment & OS files
+.DS_Store
+Thumbs.db
+*.log
+
+# Local database / runtime data
+*.db
+*.db-shm
+*.db-wal

@@ -1,0 +1,3670 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Profile Manager</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* ==================== DESIGN TOKENS (WINDOWS 11 LIGHT UTILITY) ==================== */
+        :root {
+            --bg-app: #ECEEF2;
+            --bg-chrome: #E5E8ED;
+            --bg-window: #FFFFFF;
+            --bg-subtle: #F6F7F9;
+            --bg-hover: #EEF1F5;
+            --bg-limited-row: #F8FAFC;
+
+            --border: #D5DAE2;
+            --border-light: #E6E9EF;
+
+            --text-primary: #181C23;
+            --text-secondary: #475569;
+            --text-muted: #64748B;
+            --text-dim: #94A3B8;
+
+            --accent: #2563EB;
+            --accent-hover: #1D4ED8;
+            --accent-bg: #EFF6FF;
+
+            --green: #16A34A;
+            --green-hover: #15803D;
+            --green-bg: #F0FDF4;
+            --green-border: #BBF7D0;
+
+            /* LIMIT menggunakan Slate Gray sesuai preferensi agar SIAP (hijau) langsung menonjol */
+            --limit: #64748B;
+            --limit-dot: #94A3B8;
+            --limit-bar: #CBD5E1;
+            --limit-bg: #F1F5F9;
+            --limit-border: #CBD5E1;
+
+            /* Merah khusus untuk aksi destruktif (Hapus) */
+            --danger: #DC2626;
+            --danger-hover: #B91C1C;
+            --danger-bg: #FEF2F2;
+            --danger-border: #FECACA;
+
+            --radius-sm: 4px;
+            --radius-md: 6px;
+            --radius-lg: 8px;
+            --font-sans: "Segoe UI", "Inter", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+            --font-mono: "Cascadia Code", "Consolas", ui-monospace, SFMono-Regular, Menlo, monospace;
+        }
+
+        /* ==================== BASE RESET ==================== */
+        *, *::before, *::after {
+            box-sizing: border-box;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            height: 100%;
+            font-family: var(--font-sans);
+            font-size: 13px;
+            line-height: 1.4;
+            color: var(--text-primary);
+            background: var(--bg-app);
+            overflow: hidden;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        button, input, textarea, select {
+            font-family: inherit;
+            font-size: inherit;
+            color: inherit;
+        }
+
+        button {
+            cursor: pointer;
+            background: none;
+            border: none;
+            padding: 0;
+        }
+
+        button:focus-visible,
+        input:focus-visible,
+        textarea:focus-visible,
+        select:focus-visible {
+            outline: 2px solid var(--accent);
+            outline-offset: 1px;
+        }
+
+        .mono-text {
+            font-family: var(--font-mono);
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* ==================== DESKTOP SHELL ==================== */
+        .app-shell {
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            width: 100%;
+            background: var(--bg-window);
+        }
+
+        /* ==================== TOP TAB STRIP ==================== */
+        .titlebar {
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-between;
+            gap: 8px;
+            height: 40px;
+            padding: 6px 0 0 8px;
+            background: var(--bg-chrome);
+            border-bottom: 1px solid var(--border);
+            user-select: none;
+            flex-shrink: 0;
+        }
+
+        .tab-strip {
+            display: flex;
+            align-items: flex-end;
+            gap: 3px;
+            min-width: 0;
+            flex: 1;
+            overflow-x: auto;
+            overflow-y: hidden;
+            scrollbar-width: none;
+        }
+        .tab-strip::-webkit-scrollbar {
+            display: none;
+        }
+
+        .tab-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            height: 33px;
+            padding: 0 11px;
+            background: transparent;
+            border: 1px solid transparent;
+            border-bottom: none;
+            border-radius: 6px 6px 0 0;
+            color: var(--text-secondary);
+            font-size: 12px;
+            font-weight: 500;
+            white-space: nowrap;
+            max-width: 220px;
+            flex-shrink: 0;
+            transition: background 0.12s ease, color 0.12s ease;
+        }
+        .tab-item:hover {
+            background: rgba(255, 255, 255, 0.6);
+            color: var(--text-primary);
+        }
+        .tab-item.active {
+            background: var(--bg-window);
+            border-color: var(--border);
+            color: var(--text-primary);
+            font-weight: 600;
+            height: 34px;
+            margin-bottom: -1px;
+            padding-bottom: 1px;
+        }
+        .tab-item.is-limited:not(.active) {
+            color: var(--text-muted);
+        }
+        .tab-item.is-limited .tab-logo-wrap {
+            opacity: 0.6;
+            filter: grayscale(0.45);
+        }
+
+        .tab-pinned {
+            padding: 0 12px;
+            max-width: none;
+        }
+
+        .tab-count-pill {
+            display: inline-flex;
+            align-items: center;
+            height: 18px;
+            padding: 0 6px;
+            background: #DCE2EA;
+            border-radius: 9px;
+            font-size: 10.5px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+        .tab-item.active .tab-count-pill {
+            background: var(--green-bg);
+            color: var(--green);
+            border: 1px solid var(--green-border);
+        }
+
+        .tab-status-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+        .tab-status-dot.ready {
+            background: var(--green);
+        }
+        .tab-status-dot.limited {
+            background: var(--limit-dot);
+        }
+
+        .tab-logo-wrap {
+            width: 15px;
+            height: 15px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .tab-label {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .tab-timer {
+            font-family: var(--font-mono);
+            font-size: 10.5px;
+            font-weight: 500;
+            color: var(--limit);
+            background: var(--limit-bg);
+            border: 1px solid var(--limit-border);
+            border-radius: 3px;
+            padding: 0 4px;
+            line-height: 16px;
+            flex-shrink: 0;
+        }
+
+        .tab-close {
+            width: 18px;
+            height: 18px;
+            border-radius: 4px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-muted);
+            font-size: 13px;
+            line-height: 1;
+            flex-shrink: 0;
+            margin-left: 1px;
+        }
+        .tab-close:hover {
+            background: #E2E8F0;
+            color: var(--text-primary);
+        }
+
+        .tab-add-btn {
+            width: 28px;
+            height: 28px;
+            margin: 0 4px 3px 2px;
+            border-radius: 5px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-secondary);
+            font-size: 17px;
+            line-height: 1;
+            flex-shrink: 0;
+        }
+        .tab-add-btn:hover {
+            background: rgba(255, 255, 255, 0.72);
+            color: var(--text-primary);
+        }
+
+        .window-controls {
+            display: flex;
+            align-items: stretch;
+            height: 34px;
+            margin-bottom: 0;
+            flex-shrink: 0;
+        }
+        .win-ctrl {
+            width: 40px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-secondary);
+            font-size: 11px;
+        }
+        .win-ctrl:hover {
+            background: rgba(0, 0, 0, 0.06);
+            color: var(--text-primary);
+        }
+        .win-ctrl.close:hover {
+            background: #E81123;
+            color: #FFFFFF;
+        }
+
+        /* ==================== MAIN WORKSPACE AREA ==================== */
+        .workspace {
+            flex: 1;
+            min-height: 0;
+            display: flex;
+            flex-direction: column;
+            background: var(--bg-window);
+            overflow: hidden;
+        }
+
+        .view-pane {
+            display: none;
+            flex: 1;
+            min-height: 0;
+            flex-direction: column;
+        }
+        .view-pane.active {
+            display: flex;
+        }
+
+        /* ==================== SHARED BUTTONS ==================== */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            height: 28px;
+            padding: 0 11px;
+            background: var(--bg-window);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--text-primary);
+            white-space: nowrap;
+            transition: background 0.1s ease, border-color 0.1s ease;
+        }
+        .btn:hover {
+            background: var(--bg-hover);
+        }
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .btn-sm {
+            height: 25px;
+            padding: 0 9px;
+            font-size: 11.5px;
+        }
+
+        .btn-primary {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: #FFFFFF;
+        }
+        .btn-primary:hover {
+            background: var(--accent-hover);
+            border-color: var(--accent-hover);
+        }
+
+        .btn-green {
+            background: var(--green);
+            border-color: var(--green);
+            color: #FFFFFF;
+        }
+        .btn-green:hover {
+            background: var(--green-hover);
+            border-color: var(--green-hover);
+        }
+
+        .btn-danger-outline {
+            color: var(--danger);
+            border-color: var(--danger-border);
+            background: var(--bg-window);
+        }
+        .btn-danger-outline:hover {
+            background: var(--danger-bg);
+        }
+
+        .btn-danger {
+            background: var(--danger);
+            border-color: var(--danger);
+            color: #FFFFFF;
+        }
+        .btn-danger:hover {
+            background: var(--danger-hover);
+            border-color: var(--danger-hover);
+        }
+
+        .btn-icon {
+            width: 26px;
+            height: 26px;
+            padding: 0;
+            border-radius: var(--radius-sm);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-secondary);
+            border: 1px solid transparent;
+        }
+        .btn-icon:hover {
+            background: var(--bg-hover);
+            border-color: var(--border-light);
+            color: var(--text-primary);
+        }
+        .btn-icon.delete:hover {
+            background: var(--danger-bg);
+            border-color: var(--danger-border);
+            color: var(--danger);
+        }
+
+        /* ==================== MAIN MENU TOOLBAR (MINIMAL 1 ROW) ==================== */
+        .toolbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+            padding: 9px 14px;
+            background: var(--bg-subtle);
+            border-bottom: 1px solid var(--border-light);
+            flex-shrink: 0;
+        }
+
+        .toolbar-left, .toolbar-right {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .search-box {
+            position: relative;
+            width: 250px;
+            max-width: 100%;
+        }
+        .search-box input {
+            width: 100%;
+            height: 28px;
+            padding: 0 10px 0 28px;
+            background: var(--bg-window);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            font-size: 12px;
+            color: var(--text-primary);
+        }
+        .search-box input::placeholder {
+            color: var(--text-dim);
+        }
+        .search-icon {
+            position: absolute;
+            left: 8px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-muted);
+            pointer-events: none;
+        }
+
+        /* Unified Minimalist Sort & Filter Trigger */
+        .sort-trigger {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            height: 28px;
+            padding: 0 10px;
+            background: var(--bg-window);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            font-size: 12px;
+            color: var(--text-primary);
+            white-space: nowrap;
+        }
+        .sort-trigger:hover {
+            background: var(--bg-hover);
+        }
+        .sort-trigger.filtered {
+            border-color: var(--accent);
+            background: var(--accent-bg);
+            color: var(--accent-hover);
+        }
+
+        /* ==================== MAIN MENU TABLE ==================== */
+        .table-wrap {
+            flex: 1;
+            min-height: 0;
+            overflow: auto;
+            background: var(--bg-window);
+        }
+
+        table.profile-table {
+            width: 100%;
+            border-collapse: collapse;
+            table-layout: fixed;
+            min-width: 720px;
+        }
+
+        table.profile-table thead th {
+            position: sticky;
+            top: 0;
+            z-index: 5;
+            background: var(--bg-subtle);
+            border-bottom: 1px solid var(--border);
+            padding: 7px 12px;
+            text-align: left;
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+        }
+
+        tr.group-row td {
+            background: #F4F6F9;
+            border-bottom: 1px solid var(--border-light);
+            padding: 6px 12px;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-primary);
+            cursor: pointer;
+            user-select: none;
+        }
+        tr.group-row:hover td {
+            background: #ECEFF4;
+        }
+        .group-header-inner {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+        .group-header-left {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .group-chevron {
+            width: 14px;
+            display: inline-flex;
+            justify-content: center;
+            color: var(--text-muted);
+            font-size: 10px;
+        }
+        .group-meta {
+            font-size: 11px;
+            font-weight: 500;
+            color: var(--text-muted);
+        }
+        .group-meta strong.green {
+            color: var(--green);
+            font-weight: 600;
+        }
+
+        tr.profile-row {
+            border-bottom: 1px solid var(--border-light);
+            transition: background 0.1s ease;
+        }
+        tr.profile-row:hover {
+            background: var(--bg-subtle);
+        }
+        tr.profile-row.ready td:first-child {
+            box-shadow: inset 3px 0 0 var(--green);
+        }
+        tr.profile-row.limited {
+            background: var(--bg-limited-row);
+        }
+        tr.profile-row.limited:hover {
+            background: #F1F5F9;
+        }
+        tr.profile-row.limited td:first-child {
+            box-shadow: inset 3px 0 0 var(--limit-bar);
+        }
+        tr.profile-row.limited .profile-logo-box {
+            opacity: 0.55;
+            filter: grayscale(0.55);
+        }
+        tr.profile-row.limited .profile-name {
+            color: var(--limit);
+        }
+        tr.profile-row.limited .profile-sub {
+            color: var(--text-dim);
+        }
+
+        table.profile-table tbody td {
+            padding: 9px 12px;
+            vertical-align: middle;
+        }
+
+        .profile-cell {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+        }
+
+        .profile-logo-box {
+            width: 30px;
+            height: 30px;
+            border-radius: 6px;
+            border: 1px solid var(--border);
+            background: var(--bg-window);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            overflow: hidden;
+        }
+
+        .profile-info {
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 1px;
+        }
+
+        .profile-name-line {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            min-width: 0;
+        }
+
+        .profile-name {
+            font-weight: 600;
+            font-size: 13px;
+            color: var(--text-primary);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .running-tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            height: 16px;
+            padding: 0 5px;
+            border-radius: 3px;
+            background: var(--accent-bg);
+            border: 1px solid #BFDBFE;
+            color: var(--accent-hover);
+            font-size: 9.5px;
+            font-weight: 600;
+            letter-spacing: 0.02em;
+            flex-shrink: 0;
+        }
+        .running-tag::before {
+            content: "";
+            width: 5px;
+            height: 5px;
+            border-radius: 50%;
+            background: var(--accent);
+        }
+
+        .profile-sub {
+            font-size: 11px;
+            color: var(--text-muted);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        /* Status Pill (Clickable) */
+        .status-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            height: 22px;
+            padding: 0 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 600;
+            white-space: nowrap;
+            border: 1px solid transparent;
+            transition: filter 0.1s ease;
+        }
+        .status-pill:hover {
+            filter: brightness(0.96);
+        }
+        .status-pill.ready {
+            background: var(--green-bg);
+            border-color: var(--green-border);
+            color: var(--green);
+        }
+        .status-pill.limited {
+            background: var(--limit-bg);
+            border-color: var(--limit-border);
+            color: var(--limit);
+        }
+        .status-pill .dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: currentColor;
+        }
+        .status-pill.limited .dot {
+            background: var(--limit-dot);
+        }
+
+        .status-sub {
+            margin-top: 2px;
+            font-size: 10.5px;
+            color: var(--text-muted);
+        }
+
+        /* Note Cell */
+        .note-cell-btn {
+            width: 100%;
+            display: flex;
+            align-items: flex-start;
+            gap: 6px;
+            padding: 4px 6px;
+            margin: -4px -6px;
+            border-radius: var(--radius-sm);
+            border: 1px solid transparent;
+            text-align: left;
+            min-height: 26px;
+        }
+        .note-cell-btn:hover {
+            background: var(--bg-window);
+            border-color: var(--border);
+        }
+        .note-text {
+            font-size: 12px;
+            color: var(--text-secondary);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            word-break: break-word;
+        }
+        .note-placeholder {
+            font-size: 11.5px;
+            color: var(--text-dim);
+            font-style: italic;
+        }
+        tr.profile-row.limited .note-text {
+            color: var(--limit);
+        }
+
+        .actions-group {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 5px;
+        }
+
+        .empty-state {
+            padding: 42px 16px;
+            text-align: center;
+            color: var(--text-muted);
+        }
+        .empty-state p {
+            margin: 6px 0 0;
+            font-size: 12px;
+            color: var(--text-dim);
+        }
+
+        /* ==================== IN-TAB PROFILE BROWSER VIEW ==================== */
+        .browser-bar {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 10px;
+            background: var(--bg-subtle);
+            border-bottom: 1px solid var(--border);
+            flex-shrink: 0;
+            flex-wrap: wrap;
+        }
+
+        .nav-btns {
+            display: inline-flex;
+            align-items: center;
+            gap: 2px;
+            flex-shrink: 0;
+        }
+
+        .url-box {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            height: 28px;
+            padding: 0 10px;
+            min-width: 150px;
+            max-width: 240px;
+            flex: 0 1 200px;
+            background: var(--bg-window);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            font-size: 12px;
+            color: var(--text-secondary);
+            overflow: hidden;
+        }
+        .url-box span {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .profile-context-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            height: 28px;
+            padding: 0 10px;
+            min-width: 0;
+            flex: 1 1 220px;
+            background: var(--bg-window);
+            border: 1px solid var(--border-light);
+            border-radius: var(--radius-sm);
+            font-size: 11.5px;
+            color: var(--text-muted);
+            overflow: hidden;
+        }
+        .profile-context-pill strong {
+            color: var(--text-primary);
+            font-weight: 600;
+            flex-shrink: 0;
+        }
+        .profile-context-pill .ctx-meta {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .browser-bar-right {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            flex-shrink: 0;
+        }
+
+        /* Simulated Isolated Web Workspace */
+        .web-frame {
+            flex: 1;
+            min-height: 0;
+            display: flex;
+            background: var(--bg-window);
+            overflow: hidden;
+        }
+
+        .web-sidebar {
+            width: 220px;
+            flex-shrink: 0;
+            background: #F9FAFB;
+            border-right: 1px solid var(--border-light);
+            display: flex;
+            flex-direction: column;
+            padding: 12px;
+            gap: 12px;
+        }
+
+        .web-brand {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .web-sidebar-label {
+            font-size: 10px;
+            font-weight: 700;
+            color: var(--text-dim);
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+            margin-bottom: 5px;
+        }
+
+        .web-history-list {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            flex: 1;
+            min-height: 0;
+            overflow-y: auto;
+        }
+
+        .web-history-item {
+            padding: 7px 9px;
+            background: var(--bg-window);
+            border: 1px solid var(--border-light);
+            border-radius: 5px;
+            font-size: 11.5px;
+            color: var(--text-secondary);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .web-account-card {
+            padding: 9px 10px;
+            background: var(--bg-window);
+            border: 1px solid var(--border-light);
+            border-radius: 5px;
+            font-size: 11px;
+            color: var(--text-muted);
+            line-height: 1.45;
+            word-break: break-all;
+        }
+        .web-account-card strong {
+            display: block;
+            color: var(--text-primary);
+            font-size: 11.5px;
+            margin: 2px 0;
+        }
+
+        .web-main {
+            flex: 1;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .web-main-header {
+            padding: 10px 18px;
+            border-bottom: 1px solid var(--border-light);
+            font-size: 12px;
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            flex-shrink: 0;
+        }
+
+        /* Slate Gray Limit Notice inside Web */
+        .limit-banner {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+            padding: 9px 18px;
+            background: var(--limit-bg);
+            border-bottom: 1px solid var(--limit-border);
+            color: var(--text-secondary);
+            font-size: 12px;
+            flex-shrink: 0;
+        }
+        .limit-banner-left {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            min-width: 0;
+            flex-wrap: wrap;
+        }
+        .limit-banner-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--limit-dot);
+            flex-shrink: 0;
+        }
+        .limit-banner-actions {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-shrink: 0;
+        }
+
+        .chat-scroll {
+            flex: 1;
+            min-height: 0;
+            overflow-y: auto;
+            padding: 18px 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .msg-bubble {
+            max-width: 680px;
+            padding: 10px 13px;
+            border-radius: 6px;
+            border: 1px solid var(--border-light);
+            font-size: 12.5px;
+            line-height: 1.5;
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+        .msg-bubble.user {
+            align-self: flex-end;
+            background: var(--accent-bg);
+            border-color: #DBEAFE;
+        }
+        .msg-bubble.assistant {
+            align-self: flex-start;
+            background: var(--bg-window);
+            border-color: var(--border);
+        }
+        .msg-meta {
+            font-size: 10.5px;
+            color: var(--text-dim);
+            margin-bottom: 3px;
+        }
+
+        .chat-composer {
+            padding: 10px 18px 12px;
+            border-top: 1px solid var(--border-light);
+            background: var(--bg-window);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+        .chat-composer input {
+            flex: 1;
+            min-width: 0;
+            height: 34px;
+            padding: 0 11px;
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            font-size: 12.5px;
+        }
+        .chat-composer input:disabled {
+            background: var(--bg-subtle);
+            color: var(--text-dim);
+        }
+
+        /* ==================== STATUS BAR ==================== */
+        .status-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+            min-height: 26px;
+            padding: 3px 12px;
+            background: var(--bg-subtle);
+            border-top: 1px solid var(--border);
+            font-size: 11px;
+            color: var(--text-muted);
+            flex-shrink: 0;
+        }
+        .status-bar-group {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .status-dot-inline {
+            display: inline-block;
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            margin-right: 4px;
+            vertical-align: middle;
+        }
+        .status-link {
+            font-size: 11px;
+            color: var(--text-secondary);
+            text-decoration: underline;
+            text-underline-offset: 2px;
+        }
+        .status-link:hover {
+            color: var(--text-primary);
+        }
+
+        /* ==================== POPOVERS & DROPDOWNS ==================== */
+        .popover {
+            position: fixed;
+            background: var(--bg-window);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            box-shadow: 0 10px 28px rgba(15, 23, 42, 0.14);
+            z-index: 80;
+            display: none;
+        }
+        .popover.open {
+            display: block;
+        }
+
+        /* Unified Sort Popover */
+        .sort-popover {
+            width: 268px;
+            padding: 8px;
+        }
+        .pop-section-title {
+            font-size: 10px;
+            font-weight: 700;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            padding: 4px 6px 5px;
+        }
+        .sort-list {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+        .sort-option {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 6px 8px;
+            border-radius: var(--radius-sm);
+            font-size: 12px;
+            color: var(--text-secondary);
+            text-align: left;
+        }
+        .sort-option:hover {
+            background: var(--bg-subtle);
+            color: var(--text-primary);
+        }
+        .sort-option.active {
+            background: var(--accent-bg);
+            color: var(--accent-hover);
+            font-weight: 600;
+        }
+        .sort-option-left {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            min-width: 0;
+        }
+        .sort-option-left span:last-child {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .sort-option-meta {
+            font-size: 11px;
+            color: var(--text-muted);
+            flex-shrink: 0;
+        }
+        .sort-option.active .sort-option-meta {
+            color: var(--accent-hover);
+        }
+        .pop-divider {
+            height: 1px;
+            background: var(--border-light);
+            margin: 7px 0;
+        }
+        .pop-footer {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+            padding-top: 8px;
+            margin-top: 8px;
+            border-top: 1px solid var(--border-light);
+        }
+        .pop-footer-right {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        /* Quick Add Tab Dropdown */
+        .quick-dropdown {
+            width: 260px;
+            padding: 6px;
+        }
+        .quick-item {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 7px 8px;
+            border-radius: var(--radius-sm);
+            font-size: 12px;
+            text-align: left;
+        }
+        .quick-item:hover {
+            background: var(--bg-subtle);
+        }
+        .quick-item-left {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            min-width: 0;
+        }
+        .quick-item-name {
+            font-weight: 500;
+            color: var(--text-primary);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .quick-item-status {
+            font-size: 10.5px;
+            font-weight: 600;
+            flex-shrink: 0;
+        }
+        .quick-item-status.ready {
+            color: var(--green);
+        }
+        .quick-item-status.limited {
+            color: var(--limit);
+        }
+
+        /* Terminate & Note Popover + Main Menu Note Popover */
+        .terminate-popover, .note-popover {
+            width: 300px;
+            max-width: calc(100vw - 16px);
+            padding: 12px;
+        }
+        .pop-title {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+        .field-group {
+            margin-bottom: 9px;
+        }
+        .field-group:last-child {
+            margin-bottom: 0;
+        }
+        .field-label {
+            display: block;
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            margin-bottom: 4px;
+        }
+        .field-input, .field-textarea, .field-select {
+            width: 100%;
+            padding: 6px 9px;
+            background: var(--bg-window);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            font-size: 12px;
+            color: var(--text-primary);
+        }
+        .field-textarea {
+            resize: vertical;
+            min-height: 62px;
+            line-height: 1.4;
+        }
+        .checkbox-row {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            font-size: 12px;
+            color: var(--text-primary);
+            cursor: pointer;
+            user-select: none;
+        }
+        .checkbox-row input[type="checkbox"] {
+            width: 14px;
+            height: 14px;
+            accent-color: var(--accent);
+            cursor: pointer;
+        }
+        .limit-time-row {
+            margin-top: 7px;
+            padding: 8px;
+            background: var(--limit-bg);
+            border: 1px solid var(--limit-border);
+            border-radius: var(--radius-sm);
+            display: none;
+        }
+        .limit-time-row.show {
+            display: block;
+        }
+
+        /* Settings / Language Popover */
+        .settings-popover {
+            width: 236px;
+            padding: 8px;
+        }
+        .settings-hint {
+            padding: 6px 8px 2px;
+            font-size: 10.5px;
+            color: var(--text-dim);
+            line-height: 1.35;
+        }
+        .lang-pill-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 1px 6px;
+            border-radius: 3px;
+            border: 1px solid transparent;
+            font-size: 11px;
+            color: var(--text-secondary);
+        }
+        .lang-pill-btn:hover {
+            background: var(--bg-hover);
+            border-color: var(--border);
+            color: var(--text-primary);
+        }
+
+        /* ==================== MODAL ==================== */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.32);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            z-index: 100;
+        }
+        .modal-backdrop.open {
+            display: flex;
+        }
+        .modal {
+            width: 100%;
+            max-width: 440px;
+            background: var(--bg-window);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            box-shadow: 0 20px 48px rgba(15, 23, 42, 0.2);
+            overflow: hidden;
+        }
+        .modal-sm {
+            max-width: 360px;
+        }
+        .modal-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 16px;
+            background: var(--bg-subtle);
+            border-bottom: 1px solid var(--border-light);
+        }
+        .modal-header h3 {
+            margin: 0;
+            font-size: 13.5px;
+            font-weight: 600;
+        }
+        .modal-body {
+            padding: 14px 16px;
+            max-height: 70vh;
+            overflow-y: auto;
+        }
+        .modal-footer {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 8px;
+            padding: 10px 16px;
+            background: var(--bg-subtle);
+            border-top: 1px solid var(--border-light);
+        }
+
+        .url-preview-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .pm-logo-preview {
+            width: 32px;
+            height: 32px;
+            border-radius: 6px;
+            border: 1px solid var(--border);
+            background: var(--bg-subtle);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+        .quick-url-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+            margin-top: 6px;
+        }
+        .url-chip {
+            padding: 2px 7px;
+            border-radius: 3px;
+            border: 1px solid var(--border);
+            background: var(--bg-subtle);
+            font-size: 10.5px;
+            color: var(--text-secondary);
+        }
+        .url-chip:hover {
+            background: var(--bg-hover);
+            color: var(--text-primary);
+        }
+        .field-hint {
+            margin-top: 3px;
+            font-size: 10.5px;
+            color: var(--text-dim);
+        }
+
+        /* ==================== TOAST NOTIFICATIONS ==================== */
+        .toast-container {
+            position: fixed;
+            right: 16px;
+            bottom: 38px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            z-index: 120;
+            pointer-events: none;
+            max-width: min(330px, calc(100vw - 32px));
+        }
+        .toast {
+            pointer-events: auto;
+            background: var(--bg-window);
+            border: 1px solid var(--border);
+            border-left: 3px solid var(--accent);
+            border-radius: var(--radius-md);
+            box-shadow: 0 8px 24px rgba(15, 23, 42, 0.14);
+            padding: 10px 12px;
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 10px;
+            animation: toastIn 0.16s ease-out;
+        }
+        .toast.success {
+            border-left-color: var(--green);
+        }
+        .toast.info {
+            border-left-color: var(--accent);
+        }
+        .toast.warn {
+            border-left-color: var(--limit);
+        }
+        .toast-title {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+        .toast-msg {
+            font-size: 11.5px;
+            color: var(--text-secondary);
+            margin-top: 2px;
+        }
+        .toast-actions {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin-top: 7px;
+        }
+        .toast-close {
+            color: var(--text-dim);
+            font-size: 14px;
+            line-height: 1;
+            padding: 2px;
+        }
+        .toast-close:hover {
+            color: var(--text-primary);
+        }
+
+        @keyframes toastIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* ==================== RESPONSIVE ==================== */
+        @media (max-width: 720px) {
+            .web-sidebar {
+                display: none;
+            }
+            .search-box {
+                width: 170px;
+            }
+            .window-controls {
+                display: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-shell">
+        <!-- ==================== TOP TAB BAR ==================== -->
+        <header class="titlebar">
+            <div class="tab-strip" id="tab-strip" role="tablist" aria-label="Profile Tabs"></div>
+
+            <div class="window-controls" aria-hidden="true">
+                <span class="win-ctrl">&#8722;</span>
+                <span class="win-ctrl">&#9633;</span>
+                <span class="win-ctrl close">&#10005;</span>
+            </div>
+        </header>
+
+        <!-- ==================== MAIN WORKSPACE ==================== -->
+        <main class="workspace">
+            <!-- VIEW 1: MAIN MENU -->
+            <section class="view-pane active" id="view-main" aria-label="Profiles">
+                <div class="toolbar">
+                    <div class="toolbar-left">
+                        <div class="search-box">
+                            <svg class="search-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <circle cx="11" cy="11" r="8"></circle>
+                                <path d="M21 21l-4.35-4.35"></path>
+                            </svg>
+                            <input type="text" id="search-input" placeholder="Search profiles, accounts, domains, notes...">
+                        </div>
+
+                        <button type="button" class="sort-trigger" id="sort-trigger-btn" title="Sort and filter by website">
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M3 6h18M7 12h10M10 18h4"></path>
+                            </svg>
+                            <span id="sort-trigger-text">Sort: Group by Website</span>
+                            <span style="font-size:9px; opacity:0.65;">&#9660;</span>
+                        </button>
+                    </div>
+
+                    <div class="toolbar-right">
+                        <button type="button" class="btn-icon" id="btn-settings" title="Settings" aria-label="Settings" style="width:28px; height:28px; border-color:var(--border); background:var(--bg-window);">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="12" cy="12" r="3"></circle>
+                                <path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"></path>
+                            </svg>
+                        </button>
+                        <button type="button" class="btn btn-primary" id="btn-new-profile">+ New Profile</button>
+                    </div>
+                </div>
+
+                <div class="table-wrap">
+                    <table class="profile-table">
+                        <thead>
+                            <tr>
+                                <th id="th-profile" style="width: 34%;">Profile</th>
+                                <th id="th-status" style="width: 16%;">Status</th>
+                                <th id="th-note" style="width: 26%;">Notes</th>
+                                <th id="th-actions" style="width: 24%; text-align: right;">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="profile-table-body"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- VIEW 2: ACTIVE ISOLATED PROFILE TAB -->
+            <section class="view-pane" id="view-profile" aria-label="Isolated Profile Browser"></section>
+        </main>
+
+        <!-- ==================== STATUS BAR ==================== -->
+        <footer class="status-bar">
+            <div class="status-bar-group" id="status-bar-stats"></div>
+            <div class="status-bar-group">
+                <button type="button" class="lang-pill-btn" id="sb-lang-btn" title="Change display language">
+                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <path d="M2 12h20M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z"></path>
+                    </svg>
+                    <span id="sb-lang-label">EN</span>
+                </button>
+                <span>|</span>
+                <span class="mono-text" id="sb-clock">--:--:--</span>
+                <span>|</span>
+                <button type="button" class="status-link" id="btn-reset-demo">Reset Demo</button>
+            </div>
+        </footer>
+    </div>
+
+    <!-- ==================== POPOVERS ==================== -->
+    <div class="popover sort-popover" id="sort-popover" role="dialog" aria-label="Sort and Filter Websites"></div>
+    <div class="popover settings-popover" id="settings-popover" role="dialog" aria-label="Settings"></div>
+    <div class="popover quick-dropdown" id="quick-dropdown" role="menu" aria-label="Open Profile Tab"></div>
+    <div class="popover terminate-popover" id="terminate-popover" role="dialog" aria-label="Terminate and Note"></div>
+    <div class="popover note-popover" id="note-popover" role="dialog" aria-label="Edit Note and Status"></div>
+
+    <!-- ==================== MODAL: CREATE / EDIT PROFILE ==================== -->
+    <div class="modal-backdrop" id="profile-modal">
+        <div class="modal" role="dialog" aria-modal="true" aria-labelledby="pm-title">
+            <div class="modal-header">
+                <h3 id="pm-title">New Profile</h3>
+                <button type="button" class="btn-icon" id="pm-close-x" aria-label="Close">&#10005;</button>
+            </div>
+            <form id="profile-form">
+                <div class="modal-body">
+                    <div class="field-group">
+                        <label class="field-label" id="pm-label-name" for="pm-name">Profile Name</label>
+                        <input type="text" class="field-input" id="pm-name" required placeholder="e.g., Claude Work #3">
+                    </div>
+
+                    <div class="field-group">
+                        <label class="field-label" id="pm-label-url" for="pm-url">Target URL</label>
+                        <div class="url-preview-row">
+                            <div class="pm-logo-preview" id="pm-logo-preview"></div>
+                            <input type="text" class="field-input" id="pm-url" required placeholder="https://claude.ai">
+                        </div>
+                        <div class="quick-url-chips" id="pm-quick-urls">
+                            <button type="button" class="url-chip" data-url="https://claude.ai">claude.ai</button>
+                            <button type="button" class="url-chip" data-url="https://chatgpt.com">chatgpt.com</button>
+                            <button type="button" class="url-chip" data-url="https://gemini.google.com">gemini.google.com</button>
+                            <button type="button" class="url-chip" data-url="https://chat.deepseek.com">chat.deepseek.com</button>
+                            <button type="button" class="url-chip" data-url="https://perplexity.ai">perplexity.ai</button>
+                        </div>
+                        <div class="field-hint" id="pm-domain-hint">Icon automatically resolved from target domain.</div>
+                    </div>
+
+                    <div class="field-group">
+                        <label class="field-label" id="pm-label-email" for="pm-email">Account / Email</label>
+                        <input type="text" class="field-input" id="pm-email" placeholder="e.g., work@gmail.com">
+                    </div>
+
+                    <div class="field-group">
+                        <label class="field-label" id="pm-label-folder" for="pm-folder">Data Directory (--user-data-dir)</label>
+                        <input type="text" class="field-input mono-text" id="pm-folder" required placeholder="profiles/claude_work_3">
+                    </div>
+
+                    <div class="field-group">
+                        <label class="field-label" id="pm-label-note" for="pm-note">Note (displayed in profile list)</label>
+                        <textarea class="field-textarea" id="pm-note" placeholder="Brief note regarding account quota, usage, or schedule..."></textarea>
+                    </div>
+
+                    <div class="field-group">
+                        <label class="checkbox-row">
+                            <input type="checkbox" id="pm-is-limited">
+                            <span id="pm-label-limited">Mark as limited (muted gray)</span>
+                        </label>
+                        <div class="limit-time-row" id="pm-limit-time-wrap">
+                            <label class="field-label" id="pm-label-limit-time" for="pm-limit-time">Reset time (optional)</label>
+                            <input type="time" class="field-input" id="pm-limit-time">
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn" id="pm-cancel">Cancel</button>
+                    <button type="submit" class="btn btn-primary" id="pm-submit">Create Profile</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL: CONFIRM (NO NATIVE confirm()) ==================== -->
+    <div class="modal-backdrop" id="confirm-modal">
+        <div class="modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="cm-title">
+            <div class="modal-header">
+                <h3 id="cm-title">Confirm Action</h3>
+                <button type="button" class="btn-icon" id="cm-close-x" aria-label="Close">&#10005;</button>
+            </div>
+            <div class="modal-body">
+                <p id="cm-message" style="margin:0; font-size:12.5px; color:var(--text-secondary); line-height:1.5;"></p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn" id="cm-cancel">Cancel</button>
+                <button type="button" class="btn btn-danger" id="cm-confirm">Continue</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== TOASTS ==================== -->
+    <div class="toast-container" id="toast-container" aria-live="polite"></div>
+
+    <script>
+        /* ==================== CONSTANTS, I18N & STATE ==================== */
+        const SORT_STORAGE_KEY = 'profile_manager_sort_prefs_v1';
+        const LANG_STORAGE_KEY = 'profile_manager_lang_v1';
+        const SORT_MODES = ['group-web', 'status', 'web-az', 'name-az'];
+
+        const I18N = {
+            en: {
+                appTitle: 'Profile Manager',
+                langShort: 'EN',
+                tabMain: 'Profiles',
+                tabReadyCount: '{ready}/{total} Ready',
+                tabAddTitle: 'Open profile in a new tab',
+                tabCloseTitle: 'Close tab {name}',
+                ariaTabList: 'Profile Tabs',
+                ariaMainView: 'Profiles',
+                ariaProfileView: 'Isolated Profile Browser',
+                searchPlaceholder: 'Search profiles, accounts, domains, notes...',
+                sortBtnTitle: 'Sort and filter by website',
+                sortTriggerDefault: 'Sort: {mode}',
+                sortTriggerFiltered: 'Sort: {domain} · {mode}',
+                sortModes: {
+                    'group-web': 'Group by Website',
+                    'status': 'Status (Ready First)',
+                    'web-az': 'Website (A–Z)',
+                    'name-az': 'Name (A–Z)'
+                },
+                sortSectionOrder: 'Sort Order',
+                sortSectionFilter: 'Filter by Website',
+                allWebsites: 'All Websites',
+                readyRatio: '{ready}/{total} ready',
+                reset: 'Reset',
+                save: 'Save',
+                cancel: 'Cancel',
+                close: 'Close',
+                settings: 'Settings',
+                settingsLanguage: 'Display Language',
+                settingsSavedHint: 'Language preferences are stored locally and applied immediately.',
+                settingsBtnTitle: 'Settings',
+                langBtnTitle: 'Change display language',
+                newProfileBtn: '+ New Profile',
+                colProfile: 'Profile',
+                colStatus: 'Status',
+                colNotes: 'Notes',
+                colActions: 'Actions',
+                emptyTitle: 'No matching profiles found',
+                emptyDesc: 'Adjust your search query or reset the filter inside Sort.',
+                groupMeta: '<strong class="green">{ready} ready</strong> · {limit} limited',
+                runningTag: 'RUNNING',
+                statusReady: 'READY',
+                statusLimited: 'LIMITED',
+                statusToggleHint: 'Click to edit status or note',
+                resetsAt: 'Resets {time}',
+                addNotePlaceholder: '+ Add note',
+                editNoteHint: 'Click to edit note',
+                btnFocus: 'Open Tab',
+                btnStop: 'Stop',
+                btnLaunch: 'Launch',
+                editProfileTitle: 'Edit profile',
+                deleteProfileTitle: 'Delete profile',
+                quickOpenTitle: 'Open Profile in New Tab',
+                quickAllOpen: 'All profiles are currently open.',
+                navBack: 'Back',
+                navForward: 'Forward',
+                navReload: 'Reload tab',
+                toggleStatusTitle: 'Click to toggle between READY and LIMITED',
+                btnTerminate: 'Terminate',
+                sessionHistory: 'Session History',
+                savedSession: 'Saved Session',
+                notSet: '(not configured)',
+                isolatedHeader: '{site} · Isolated session "{name}"',
+                notePrefix: 'Note: {note}',
+                noNotesAdded: 'No notes added',
+                limitBannerText: '<strong>Profile is currently limited</strong> · Resets {time}',
+                btnEditNote: 'Edit Note',
+                btnSwitchReady: 'Switch to Ready Profile →',
+                composerPlaceholder: 'Send a message in "{name}" (isolated to this profile session)...',
+                btnSend: 'Send',
+                demoReply: 'Stored exclusively within the isolated session for "{name}" ({folder}).',
+                terminateTitle: 'Terminate — {name}',
+                terminateNoteLabel: 'Note (visible in Profiles list)',
+                terminateNotePlaceholder: 'e.g., Rate-limited until 14:00, resume refactor later...',
+                markLimitedLabel: 'Mark as limited (muted gray)',
+                limitTimeOptionalLabel: 'Reset time ({tz}, optional — defaults to +3h)',
+                limitTimeModalLabel: 'Reset time ({tz}, optional)',
+                btnSaveNote: 'Save Note',
+                noteModalTitle: 'Note & Status — {name}',
+                noteLabel: 'Note',
+                notePlaceholder: 'Short note visible in the Profiles list...',
+                modalNewTitle: 'New Profile',
+                modalEditTitle: 'Edit Profile',
+                modalCreateBtn: 'Create Profile',
+                modalSaveBtn: 'Save Changes',
+                labelName: 'Profile Name',
+                placeholderName: 'e.g., Claude Work #3',
+                labelUrl: 'Target URL',
+                domainHint: 'Icon automatically resolved from domain: {domain}',
+                labelEmail: 'Account / Email',
+                placeholderEmail: 'e.g., work@gmail.com',
+                labelFolder: 'Data Directory (--user-data-dir)',
+                placeholderFolder: 'profiles/claude_work_3',
+                labelNoteModal: 'Note (displayed in Profiles list)',
+                placeholderNoteModal: 'Brief note regarding account quota, usage, or schedule...',
+                defaultFolderSlug: 'new_profile',
+                confirmDefaultTitle: 'Confirm Action',
+                confirmDefaultBtn: 'Continue',
+                confirmResetTitle: 'Reset Demo Data',
+                confirmResetMsg: 'Restore all profiles, notes, open tabs, and timers to their initial demo state?',
+                confirmResetBtn: 'Reset Demo',
+                confirmDeleteTitle: 'Delete Profile',
+                confirmDeleteMsg: 'Remove "{name}" ({folder}) from your profile list?',
+                confirmDeleteBtn: 'Delete',
+                sbTotal: 'Total: <strong>{n}</strong> profiles',
+                sbReady: 'Ready: <strong>{n}</strong>',
+                sbLimited: 'Limited: <strong>{n}</strong>',
+                sbOpenTabs: 'Open tabs: <strong>{n}</strong>',
+                sbResetDemo: 'Reset Demo',
+                toastSortSavedTitle: 'Sort Preferences Saved',
+                toastSortSavedMsg: 'Default view set to "{mode}" ({domain}).',
+                toastSortResetTitle: 'Sort Preferences Reset',
+                toastSortResetMsg: 'Restored default view (Group by Website · All Websites).',
+                toastOpenedTitle: 'Profile Launched',
+                toastOpenedMsg: 'Opened "{name}" in an isolated tab ({folder}).',
+                toastClosedTitle: 'Tab Closed',
+                toastClosedMsg: 'Stopped session "{name}". Login data remains saved.',
+                toastNoReadyTitle: 'No Ready Profiles',
+                toastNoReadyMsg: 'All other profiles are currently marked as limited.',
+                toastSwitchedTitle: 'Profile Switched',
+                toastSwitchedMsg: 'Switched to "{name}"{sameSite}.',
+                sameSiteTag: ' (same website)',
+                toastTerminatedTitle: 'Profile Terminated',
+                toastTerminatedMsg: 'Closed "{name}" and updated its note.',
+                toastNoteSavedTitle: 'Note Saved',
+                toastNoteSavedMsg: 'Updated status and note for "{name}".',
+                toastStatusTitle: 'Status Updated',
+                toastStatusReadyMsg: '"{name}" is now marked READY.',
+                toastStatusLimitedMsg: '"{name}" is now marked LIMITED (+3h).',
+                toastReloadedTitle: 'Tab Reloaded',
+                toastReloadedMsg: 'Refreshed {domain} in "{name}".',
+                toastUpdatedTitle: 'Profile Updated',
+                toastUpdatedMsg: 'Saved changes for "{name}".',
+                toastCreatedTitle: 'Profile Created',
+                toastCreatedMsg: 'Added "{name}" to your profile list.',
+                toastDeletedTitle: 'Profile Deleted',
+                toastDeletedMsg: 'Removed "{name}" from your profile list.',
+                toastResetTitle: 'Demo Reset',
+                toastResetMsg: 'Restored sample profiles, notes, and timers.',
+                toastReadyAgainTitle: 'Profile Ready',
+                toastReadyAgainMsg: '"{name}" is now ready for use.',
+                toastReadyAgainAction: 'Open Tab',
+                toastLangTitle: 'Language Updated',
+                toastLangMsg: 'Display language set to English.'
+            },
+            id: {
+                appTitle: 'Pengelola Profil',
+                langShort: 'ID',
+                tabMain: 'Profil',
+                tabReadyCount: '{ready}/{total} Siap',
+                tabAddTitle: 'Buka profil di tab baru',
+                tabCloseTitle: 'Tutup tab {name}',
+                ariaTabList: 'Tab Profil',
+                ariaMainView: 'Daftar Profil',
+                ariaProfileView: 'Browser Profil Terisolasi',
+                searchPlaceholder: 'Cari profil, akun, domain, catatan...',
+                sortBtnTitle: 'Urutkan dan filter berdasarkan situs',
+                sortTriggerDefault: 'Urutkan: {mode}',
+                sortTriggerFiltered: 'Urutkan: {domain} · {mode}',
+                sortModes: {
+                    'group-web': 'Grup per Situs',
+                    'status': 'Status (Siap Dahulu)',
+                    'web-az': 'Situs (A–Z)',
+                    'name-az': 'Nama (A–Z)'
+                },
+                sortSectionOrder: 'Urutan Tampilan',
+                sortSectionFilter: 'Filter Situs',
+                allWebsites: 'Semua Situs',
+                readyRatio: '{ready}/{total} siap',
+                reset: 'Reset',
+                save: 'Simpan',
+                cancel: 'Batal',
+                close: 'Tutup',
+                settings: 'Pengaturan',
+                settingsLanguage: 'Bahasa Tampilan',
+                settingsSavedHint: 'Preferensi bahasa disimpan secara lokal dan langsung diterapkan.',
+                settingsBtnTitle: 'Pengaturan',
+                langBtnTitle: 'Ubah bahasa tampilan',
+                newProfileBtn: '+ Profil Baru',
+                colProfile: 'Profil',
+                colStatus: 'Status',
+                colNotes: 'Catatan',
+                colActions: 'Aksi',
+                emptyTitle: 'Tidak ada profil yang sesuai',
+                emptyDesc: 'Ubah kata kunci pencarian atau reset filter di menu Urutkan.',
+                groupMeta: '<strong class="green">{ready} siap</strong> · {limit} limit',
+                runningTag: 'AKTIF',
+                statusReady: 'SIAP',
+                statusLimited: 'LIMIT',
+                statusToggleHint: 'Klik untuk mengubah status atau catatan',
+                resetsAt: 'Reset {time}',
+                addNotePlaceholder: '+ Tambah catatan',
+                editNoteHint: 'Klik untuk mengubah catatan',
+                btnFocus: 'Buka Tab',
+                btnStop: 'Tutup',
+                btnLaunch: 'Jalankan',
+                editProfileTitle: 'Edit profil',
+                deleteProfileTitle: 'Hapus profil',
+                quickOpenTitle: 'Buka Profil di Tab Baru',
+                quickAllOpen: 'Semua profil sedang terbuka.',
+                navBack: 'Kembali',
+                navForward: 'Maju',
+                navReload: 'Muat ulang tab',
+                toggleStatusTitle: 'Klik untuk beralih cepat antara SIAP dan LIMIT',
+                btnTerminate: 'Terminate',
+                sessionHistory: 'Riwayat Sesi',
+                savedSession: 'Sesi Tersimpan',
+                notSet: '(belum diatur)',
+                isolatedHeader: '{site} · Sesi terisolasi "{name}"',
+                notePrefix: 'Catatan: {note}',
+                noNotesAdded: 'Belum ada catatan',
+                limitBannerText: '<strong>Profil sedang mencapai batas</strong> · Reset {time}',
+                btnEditNote: 'Ubah Catatan',
+                btnSwitchReady: 'Beralih ke Profil Siap →',
+                composerPlaceholder: 'Kirim pesan pada "{name}" (terisolasi di profil ini)...',
+                btnSend: 'Kirim',
+                demoReply: 'Tersimpan khusus di dalam sesi terisolasi untuk "{name}" ({folder}).',
+                terminateTitle: 'Terminate — {name}',
+                terminateNoteLabel: 'Catatan (tampil di daftar profil)',
+                terminateNotePlaceholder: 'Contoh: Limit hingga pukul 14:00, lanjutkan nanti...',
+                markLimitedLabel: 'Tandai sebagai limit (abu-abu)',
+                limitTimeOptionalLabel: 'Waktu reset ({tz}, opsional — default +3 jam)',
+                limitTimeModalLabel: 'Waktu reset ({tz}, opsional)',
+                btnSaveNote: 'Simpan Catatan',
+                noteModalTitle: 'Catatan & Status — {name}',
+                noteLabel: 'Catatan',
+                notePlaceholder: 'Catatan singkat yang tampil di daftar profil...',
+                modalNewTitle: 'Profil Baru',
+                modalEditTitle: 'Edit Profil',
+                modalCreateBtn: 'Buat Profil',
+                modalSaveBtn: 'Simpan Perubahan',
+                labelName: 'Nama Profil',
+                placeholderName: 'mis. Claude Kerja #3',
+                labelUrl: 'URL Target',
+                domainHint: 'Ikon diambil otomatis dari domain: {domain}',
+                labelEmail: 'Akun / Email',
+                placeholderEmail: 'mis. kerja@gmail.com',
+                labelFolder: 'Direktori Data (--user-data-dir)',
+                placeholderFolder: 'profiles/claude_kerja_3',
+                labelNoteModal: 'Catatan (tampil di daftar profil)',
+                placeholderNoteModal: 'Catatan singkat mengenai kuota, jadwal, atau penggunaan akun...',
+                defaultFolderSlug: 'profil_baru',
+                confirmDefaultTitle: 'Konfirmasi',
+                confirmDefaultBtn: 'Lanjutkan',
+                confirmResetTitle: 'Reset Data Demo',
+                confirmResetMsg: 'Kembalikan seluruh profil, catatan, tab aktif, dan pewaktu ke kondisi awal demo?',
+                confirmResetBtn: 'Reset Demo',
+                confirmDeleteTitle: 'Hapus Profil',
+                confirmDeleteMsg: 'Hapus profil "{name}" ({folder}) dari daftar?',
+                confirmDeleteBtn: 'Hapus',
+                sbTotal: 'Total: <strong>{n}</strong> profil',
+                sbReady: 'Siap: <strong>{n}</strong>',
+                sbLimited: 'Limit: <strong>{n}</strong>',
+                sbOpenTabs: 'Tab aktif: <strong>{n}</strong>',
+                sbResetDemo: 'Reset Demo',
+                toastSortSavedTitle: 'Preferensi Disimpan',
+                toastSortSavedMsg: 'Tampilan default diatur ke "{mode}" ({domain}).',
+                toastSortResetTitle: 'Preferensi Direset',
+                toastSortResetMsg: 'Kembali ke tampilan default (Grup per Situs · Semua Situs).',
+                toastOpenedTitle: 'Profil Dibuka',
+                toastOpenedMsg: 'Tab "{name}" aktif secara terisolasi ({folder}).',
+                toastClosedTitle: 'Tab Ditutup',
+                toastClosedMsg: 'Sesi "{name}" dihentikan. Data login tetap tersimpan.',
+                toastNoReadyTitle: 'Belum Ada Profil Siap',
+                toastNoReadyMsg: 'Seluruh profil lain saat ini sedang berstatus limit.',
+                toastSwitchedTitle: 'Profil Dialihkan',
+                toastSwitchedMsg: 'Beralih ke "{name}"{sameSite}.',
+                sameSiteTag: ' (situs sama)',
+                toastTerminatedTitle: 'Profil Dihentikan',
+                toastTerminatedMsg: 'Tab "{name}" ditutup dan catatan diperbarui.',
+                toastNoteSavedTitle: 'Catatan Disimpan',
+                toastNoteSavedMsg: 'Status dan catatan "{name}" diperbarui.',
+                toastStatusTitle: 'Status Diperbarui',
+                toastStatusReadyMsg: '"{name}" kembali berstatus SIAP.',
+                toastStatusLimitedMsg: '"{name}" ditandai LIMIT (+3 jam).',
+                toastReloadedTitle: 'Tab Dimuat Ulang',
+                toastReloadedMsg: 'Menyegarkan {domain} pada "{name}".',
+                toastUpdatedTitle: 'Profil Diperbarui',
+                toastUpdatedMsg: 'Perubahan pada "{name}" telah disimpan.',
+                toastCreatedTitle: 'Profil Dibuat',
+                toastCreatedMsg: '"{name}" ditambahkan ke daftar profil.',
+                toastDeletedTitle: 'Profil Dihapus',
+                toastDeletedMsg: '"{name}" telah dihapus dari daftar.',
+                toastResetTitle: 'Demo Direset',
+                toastResetMsg: 'Seluruh profil, catatan, dan pewaktu dikembalikan ke awal.',
+                toastReadyAgainTitle: 'Profil Siap Digunakan',
+                toastReadyAgainMsg: '"{name}" kini sudah kembali siap digunakan.',
+                toastReadyAgainAction: 'Buka Tab',
+                toastLangTitle: 'Bahasa Diperbarui',
+                toastLangMsg: 'Bahasa tampilan diatur ke Bahasa Indonesia.'
+            }
+        };
+
+        let currentLang = 'en'; // Default language: English
+        let profiles = [];
+        let openTabs = [];
+        let activeTabId = 'main';
+        let sortMode = 'group-web';
+        let selectedDomain = 'all';
+        let searchQuery = '';
+        let collapsedDomains = new Set();
+
+        let editingProfileId = null;
+        let folderManuallyEdited = false;
+        let confirmAction = null;
+        let activeNoteProfileId = null;
+        let activeTerminateProfileId = null;
+        let clockTimerId = null;
+
+        /* ==================== I18N & HELPERS ==================== */
+        function t(key, params = {}) {
+            const dict = I18N[currentLang] || I18N.en;
+            let val = dict[key];
+            if (val === undefined) val = I18N.en[key];
+            if (typeof val !== 'string') return key;
+            return val.replace(/\{(\w+)\}/g, (_, k) => (params[k] !== undefined ? String(params[k]) : ''));
+        }
+
+        function getSortLabel(mode) {
+            const dict = I18N[currentLang] || I18N.en;
+            return (dict.sortModes && dict.sortModes[mode]) || I18N.en.sortModes['group-web'];
+        }
+
+        function getShortTimeZone() {
+            try {
+                const parts = new Intl.DateTimeFormat('en-US', { timeZoneName: 'short' }).formatToParts(new Date());
+                const tzPart = parts.find(p => p.type === 'timeZoneName');
+                return tzPart ? tzPart.value : 'Local';
+            } catch {
+                return 'Local';
+            }
+        }
+
+        function loadLangPref() {
+            try {
+                const saved = localStorage.getItem(LANG_STORAGE_KEY);
+                if (saved === 'en' || saved === 'id') {
+                    currentLang = saved;
+                } else {
+                    currentLang = 'en';
+                }
+            } catch {
+                currentLang = 'en';
+            }
+            document.documentElement.lang = currentLang;
+            document.title = t('appTitle');
+        }
+
+        function setLanguage(lang) {
+            if (lang !== 'en' && lang !== 'id') return;
+            if (lang === currentLang) {
+                closeAllPopovers();
+                return;
+            }
+            currentLang = lang;
+            try {
+                localStorage.setItem(LANG_STORAGE_KEY, lang);
+            } catch {
+                // Ignore storage restriction in sandboxed environments
+            }
+            document.documentElement.lang = currentLang;
+            document.title = t('appTitle');
+            closeAllPopovers();
+            renderStaticText();
+            renderAll();
+            showToast(t('toastLangTitle'), t('toastLangMsg'), 'info');
+        }
+
+        function renderStaticText() {
+            const setText = (id, text) => {
+                const el = document.getElementById(id);
+                if (el) el.textContent = text;
+            };
+            const setAttr = (id, attr, val) => {
+                const el = document.getElementById(id);
+                if (el) el.setAttribute(attr, val);
+            };
+
+            document.title = t('appTitle');
+            setAttr('tab-strip', 'aria-label', t('ariaTabList'));
+            setAttr('view-main', 'aria-label', t('ariaMainView'));
+            setAttr('view-profile', 'aria-label', t('ariaProfileView'));
+            setAttr('search-input', 'placeholder', t('searchPlaceholder'));
+            setAttr('sort-trigger-btn', 'title', t('sortBtnTitle'));
+            setAttr('btn-settings', 'title', t('settingsBtnTitle'));
+            setAttr('btn-settings', 'aria-label', t('settingsBtnTitle'));
+            setText('btn-new-profile', t('newProfileBtn'));
+            setText('th-profile', t('colProfile'));
+            setText('th-status', t('colStatus'));
+            setText('th-note', t('colNotes'));
+            setText('th-actions', t('colActions'));
+            setText('sb-lang-label', t('langShort'));
+            setAttr('sb-lang-btn', 'title', t('langBtnTitle'));
+            setText('btn-reset-demo', t('sbResetDemo'));
+
+            setAttr('pm-close-x', 'aria-label', t('close'));
+            setText('pm-label-name', t('labelName'));
+            setAttr('pm-name', 'placeholder', t('placeholderName'));
+            setText('pm-label-url', t('labelUrl'));
+            setText('pm-label-email', t('labelEmail'));
+            setAttr('pm-email', 'placeholder', t('placeholderEmail'));
+            setText('pm-label-folder', t('labelFolder'));
+            setAttr('pm-folder', 'placeholder', t('placeholderFolder'));
+            setText('pm-label-note', t('labelNoteModal'));
+            setAttr('pm-note', 'placeholder', t('placeholderNoteModal'));
+            setText('pm-label-limited', t('markLimitedLabel'));
+            setText('pm-label-limit-time', t('limitTimeModalLabel', { tz: getShortTimeZone() }));
+            setText('pm-cancel', t('cancel'));
+
+            setAttr('cm-close-x', 'aria-label', t('close'));
+            setText('cm-cancel', t('cancel'));
+
+            updateProfileModalLogoPreview();
+        }
+
+        function escapeHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function normalizeUrl(raw) {
+            const val = String(raw ?? '').trim();
+            if (!val) return 'https://claude.ai';
+            if (/^https?:\/\//i.test(val)) return val;
+            return 'https://' + val;
+        }
+
+        function extractDomain(raw) {
+            try {
+                const parsed = new URL(normalizeUrl(raw));
+                return parsed.hostname.replace(/^www\./i, '').toLowerCase();
+            } catch {
+                return 'claude.ai';
+            }
+        }
+
+        function getSiteDisplayName(url) {
+            const domain = extractDomain(url);
+            if (domain.includes('claude.ai')) return 'Claude';
+            if (domain.includes('chatgpt.com') || domain.includes('openai.com')) return 'ChatGPT';
+            if (domain.includes('gemini.google.com')) return 'Gemini';
+            if (domain.includes('deepseek.com')) return 'DeepSeek';
+            if (domain.includes('perplexity.ai')) return 'Perplexity';
+            if (domain.includes('github.com')) return 'GitHub';
+            const base = domain.split('.')[0] || 'Web';
+            return base.charAt(0).toUpperCase() + base.slice(1);
+        }
+
+        function slugifyFolder(name) {
+            const clean = String(name ?? '')
+                .toLowerCase()
+                .replace(/[^a-z0-9]+/g, '_')
+                .replace(/^_+|_+$/g, '');
+            return 'profiles/' + (clean || t('defaultFolderSlug'));
+        }
+
+        function isLimited(profile, now = Date.now()) {
+            return Boolean(profile && profile.limitUntil && profile.limitUntil > now);
+        }
+
+        function formatCountdown(ms) {
+            const totalSec = Math.max(0, Math.ceil(ms / 1000));
+            const h = Math.floor(totalSec / 3600);
+            const m = Math.floor((totalSec % 3600) / 60);
+            const s = totalSec % 60;
+            const pad = (n) => String(n).padStart(2, '0');
+            if (h > 0) return `${pad(h)}:${pad(m)}:${pad(s)}`;
+            return `${pad(m)}:${pad(s)}`;
+        }
+
+        function formatTimeDisplay(ts) {
+            if (!ts) return '';
+            const tz = getShortTimeZone();
+            try {
+                const str = new Intl.DateTimeFormat(currentLang === 'id' ? 'id-ID' : 'en-GB', {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    hour12: false
+                }).format(new Date(ts));
+                return `${str.replace('.', ':')} ${tz}`;
+            } catch {
+                const d = new Date(ts);
+                const pad = (n) => String(n).padStart(2, '0');
+                return `${pad(d.getHours())}:${pad(d.getMinutes())} ${tz}`;
+            }
+        }
+
+        function formatClockNow() {
+            const tz = getShortTimeZone();
+            try {
+                const str = new Intl.DateTimeFormat('en-GB', {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    second: '2-digit',
+                    hour12: false
+                }).format(new Date());
+                return `${str} ${tz}`;
+            } catch {
+                const d = new Date();
+                const pad = (n) => String(n).padStart(2, '0');
+                return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())} ${tz}`;
+            }
+        }
+
+        function timestampToTimeInput(ts) {
+            if (!ts) return '';
+            const d = new Date(ts);
+            const pad = (n) => String(n).padStart(2, '0');
+            return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+        }
+
+        function timeInputToNextTimestamp(hhmm) {
+            if (!hhmm || !/^\d{2}:\d{2}$/.test(hhmm)) return null;
+            const [hh, mm] = hhmm.split(':').map(Number);
+            const target = new Date();
+            target.setHours(hh, mm, 0, 0);
+            if (target.getTime() <= Date.now()) {
+                target.setDate(target.getDate() + 1);
+            }
+            return target.getTime();
+        }
+
+        function findProfileById(id) {
+            return profiles.find(p => p.id === id) || null;
+        }
+
+        function renderLogoHtml(url, size = 16) {
+            const domain = extractDomain(url);
+            const s = Number(size) || 16;
+
+            if (domain.includes('claude.ai') || domain.includes('anthropic.com')) {
+                return `<svg width="${s}" height="${s}" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M12 2.2l1.8 6.1 5.6-3-3 5.6 6.1 1.8-6.1 1.8 3 5.6-5.6-3L12 23.2l-1.8-6.1-5.6 3 3-5.6-6.1-1.8 6.1-1.8-3-5.6 5.6 3z" fill="#D97757"/>
+                </svg>`;
+            }
+
+            if (domain.includes('chatgpt.com') || domain.includes('openai.com')) {
+                return `<svg width="${s}" height="${s}" viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="12" cy="12" r="9.5" fill="none" stroke="#10A37F" stroke-width="2.1"/>
+                    <path d="M8.5 14.5l3.5-6 3.5 6M9.8 12.2h4.4" fill="none" stroke="#10A37F" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>`;
+            }
+
+            if (domain.includes('gemini.google.com')) {
+                return `<svg width="${s}" height="${s}" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M12 2c1.2 5.4 4.6 8.8 10 10-5.4 1.2-8.8 4.6-10 10-1.2-5.4-4.6-8.8-10-10 5.4-1.2 8.8-4.6 10-10z" fill="#2563EB"/>
+                </svg>`;
+            }
+
+            if (domain.includes('deepseek.com')) {
+                return `<svg width="${s}" height="${s}" viewBox="0 0 24 24" aria-hidden="true">
+                    <rect x="2.5" y="2.5" width="19" height="19" rx="5" fill="#4D6BFE"/>
+                    <path d="M7.5 14.5c1.8-3.8 5.2-5.8 9-5.8-1.1 3.7-3.4 6.5-6.9 7.2-.9.2-1.8-.3-2.1-1.4z" fill="#FFFFFF"/>
+                    <circle cx="13.8" cy="10.8" r="1" fill="#4D6BFE"/>
+                </svg>`;
+            }
+
+            if (domain.includes('perplexity.ai')) {
+                return `<svg width="${s}" height="${s}" viewBox="0 0 24 24" aria-hidden="true">
+                    <rect x="3" y="3" width="18" height="18" rx="4" fill="#0F766E"/>
+                    <path d="M12 6.5v11M7.5 9.5L12 12l4.5-2.5M7.5 14.5L12 12l4.5 2.5" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>`;
+            }
+
+            if (domain.includes('github.com')) {
+                return `<svg width="${s}" height="${s}" viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="12" cy="12" r="9.5" fill="#1F2937"/>
+                    <path d="M9 17c-2.5.8-2.5-1.4-3.5-1.8m7 3.8v-2.6c0-.7.2-1.2.6-1.6-2-.2-4.1-1-4.1-4.4 0-1 .3-1.8.9-2.4-.1-.2-.4-1.1.1-2.3 0 0 .8-.2 2.5.9a8.4 8.4 0 014.4 0c1.7-1.1 2.5-.9 2.5-.9.5 1.2.2 2.1.1 2.3.6.6.9 1.4.9 2.4 0 3.4-2.1 4.2-4.1 4.4.4.3.7 1 .7 2v2.2" fill="none" stroke="#FFFFFF" stroke-width="1.4" stroke-linecap="round"/>
+                </svg>`;
+            }
+
+            // Fallback favicon dengan inisial huruf domain apabila offline
+            const initial = escapeHtml((domain.charAt(0) || 'W').toUpperCase());
+            const faviconUrl = `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=64`;
+            const fontSize = Math.max(9, Math.round(s * 0.62));
+            return `<img src="${faviconUrl}" width="${s}" height="${s}" alt="${escapeHtml(domain)}" style="display:block;border-radius:3px;" onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='inline-flex';"><span style="display:none;width:${s}px;height:${s}px;border-radius:3px;background:#E2E8F0;color:#334155;font-size:${fontSize}px;font-weight:700;align-items:center;justify-content:center;line-height:1;">${initial}</span>`;
+        }
+
+        /* ==================== INITIAL DEMO DATA ==================== */
+        function createInitialProfiles() {
+            const now = Date.now();
+            return [
+                {
+                    id: 'p1',
+                    name: 'Claude Primary',
+                    url: 'https://claude.ai',
+                    email: 'primary@gmail.com',
+                    folder: 'profiles/claude_primary',
+                    note: 'Main account for Rust & Tauri architecture',
+                    limitUntil: null,
+                    sessions: ['Rust launcher crate structure'],
+                    messages: [
+                        { role: 'user', text: 'Outline a clean Rust module layout for launching isolated Chromium profiles.', time: '09:12' },
+                        { role: 'assistant', text: 'Spawn the browser via std::process::Command with a dedicated --user-data-dir path per profile so cookies, logins, and storage remain fully isolated.', time: '09:12' }
+                    ]
+                },
+                {
+                    id: 'p2',
+                    name: 'Claude Research',
+                    url: 'https://claude.ai',
+                    email: 'research@gmail.com',
+                    folder: 'profiles/claude_research',
+                    note: 'Dedicated to technical docs and synthesis',
+                    limitUntil: null,
+                    sessions: ['SQLite WAL mode summary'],
+                    messages: [
+                        { role: 'user', text: 'When should a desktop utility enable SQLite WAL mode?', time: '08:40' },
+                        { role: 'assistant', text: 'Enable WAL mode when background timers and UI reads run concurrently with frequent note or quota updates.', time: '08:40' }
+                    ]
+                },
+                {
+                    id: 'p3',
+                    name: 'Claude Backup',
+                    url: 'https://claude.ai',
+                    email: 'backup@gmail.com',
+                    folder: 'profiles/claude_backup',
+                    note: 'Cooldown active — scheduled for evening session',
+                    limitUntil: now + (2 * 3600 + 15 * 60) * 1000,
+                    sessions: ['Local database schema review'],
+                    messages: [
+                        { role: 'user', text: 'Review profile fields: id, name, url, folder, limit_until, note.', time: '07:55' },
+                        { role: 'assistant', text: 'The schema is minimal and reliable. Store limit_until as UTC epoch milliseconds so countdowns stay accurate across app restarts.', time: '07:55' }
+                    ]
+                },
+                {
+                    id: 'p4',
+                    name: 'Claude Coding #2',
+                    url: 'https://claude.ai',
+                    email: 'coding2@gmail.com',
+                    folder: 'profiles/claude_coding_2',
+                    note: 'Auto demo: resets to READY in ~22 seconds',
+                    limitUntil: now + 22 * 1000,
+                    sessions: ['Reset timestamp parser refactor'],
+                    messages: [
+                        { role: 'user', text: 'Convert an HH:MM time input into the next upcoming epoch timestamp.', time: '09:18' },
+                        { role: 'assistant', text: 'Apply the hour and minute to today’s date. If the result is already in the past, advance the date by one day.', time: '09:18' }
+                    ]
+                },
+                {
+                    id: 'p5',
+                    name: 'ChatGPT Work',
+                    url: 'https://chatgpt.com',
+                    email: 'work@gmail.com',
+                    folder: 'profiles/chatgpt_work',
+                    note: 'Fallback account during Claude cooldowns',
+                    limitUntil: null,
+                    sessions: ['v0.1 release changelog draft'],
+                    messages: [
+                        { role: 'user', text: 'Draft a concise changelog for Profile Manager v0.1.', time: '09:05' },
+                        { role: 'assistant', text: '• Isolated Chromium profiles via --user-data-dir\n• Tab-per-profile workspace with automatic domain icons\n• READY / LIMITED status tracking with persistent notes', time: '09:05' }
+                    ]
+                },
+                {
+                    id: 'p6',
+                    name: 'DeepSeek Analysis',
+                    url: 'https://chat.deepseek.com',
+                    email: 'analysis@gmail.com',
+                    folder: 'profiles/deepseek_analysis',
+                    note: 'Used for fast log inspection and debugging',
+                    limitUntil: null,
+                    sessions: ['Local SQLite indexing notes'],
+                    messages: [
+                        { role: 'user', text: 'Which columns benefit from indexing in a local profile table?', time: '08:52' },
+                        { role: 'assistant', text: 'Index the domain/url and limit_until columns to keep website grouping and status sorting instantaneous.', time: '08:52' }
+                    ]
+                }
+            ];
+        }
+
+        /* ==================== PREFERENCES (LOCAL STORAGE) ==================== */
+        function loadSortPrefs() {
+            try {
+                const raw = localStorage.getItem(SORT_STORAGE_KEY);
+                if (!raw) return;
+                const saved = JSON.parse(raw);
+                if (saved && SORT_MODES.includes(saved.sortMode)) {
+                    sortMode = saved.sortMode;
+                }
+                if (saved && typeof saved.selectedDomain === 'string' && saved.selectedDomain.trim()) {
+                    selectedDomain = saved.selectedDomain.trim();
+                }
+            } catch {
+                // Ignore localStorage restrictions
+            }
+        }
+
+        function saveSortPrefs() {
+            try {
+                localStorage.setItem(SORT_STORAGE_KEY, JSON.stringify({ sortMode, selectedDomain }));
+            } catch {
+                // Ignore localStorage restrictions
+            }
+            closeAllPopovers();
+            const domLabel = selectedDomain === 'all' ? t('allWebsites') : selectedDomain;
+            showToast(t('toastSortSavedTitle'), t('toastSortSavedMsg', { mode: getSortLabel(sortMode), domain: domLabel }), 'info');
+        }
+
+        function resetSortPrefs() {
+            sortMode = 'group-web';
+            selectedDomain = 'all';
+            try {
+                localStorage.removeItem(SORT_STORAGE_KEY);
+            } catch {
+                // Ignore
+            }
+            renderSortTrigger();
+            renderSortPopover();
+            renderMainMenuTable();
+            showToast(t('toastSortResetTitle'), t('toastSortResetMsg'), 'info');
+        }
+
+        /* ==================== POPOVER MANAGEMENT ==================== */
+        function closeAllPopovers() {
+            document.querySelectorAll('.popover.open').forEach(el => el.classList.remove('open'));
+            activeNoteProfileId = null;
+            activeTerminateProfileId = null;
+        }
+
+        function positionPopover(pop, anchorEl, alignRight = false) {
+            pop.style.left = '0px';
+            pop.style.top = '0px';
+            pop.classList.add('open');
+
+            const rect = anchorEl.getBoundingClientRect();
+            const popW = pop.offsetWidth || 270;
+            const popH = pop.offsetHeight || 220;
+
+            let left = alignRight ? rect.right - popW : rect.left;
+            left = Math.max(8, Math.min(left, window.innerWidth - popW - 8));
+
+            let top = rect.bottom + 5;
+            if (top + popH > window.innerHeight - 30) {
+                top = Math.max(8, rect.top - popH - 5);
+            }
+
+            pop.style.left = `${left}px`;
+            pop.style.top = `${top}px`;
+        }
+
+        /* ==================== UNIFIED SORT & FILTER ==================== */
+        function getDomainSummaryList() {
+            const now = Date.now();
+            const domainMap = new Map();
+            profiles.forEach(p => {
+                const domain = extractDomain(p.url);
+                if (!domainMap.has(domain)) {
+                    domainMap.set(domain, { domain, url: p.url, total: 0, ready: 0 });
+                }
+                const entry = domainMap.get(domain);
+                entry.total++;
+                if (!isLimited(p, now)) entry.ready++;
+            });
+            return Array.from(domainMap.values())
+                .sort((a, b) => b.total - a.total || a.domain.localeCompare(b.domain));
+        }
+
+        function renderSortTrigger() {
+            const domains = getDomainSummaryList();
+            if (selectedDomain !== 'all' && !domains.some(d => d.domain === selectedDomain)) {
+                selectedDomain = 'all';
+            }
+            const btn = document.getElementById('sort-trigger-btn');
+            const textEl = document.getElementById('sort-trigger-text');
+            if (!btn || !textEl) return;
+
+            const sortLabel = getSortLabel(sortMode);
+            if (selectedDomain === 'all') {
+                textEl.textContent = t('sortTriggerDefault', { mode: sortLabel });
+                btn.classList.remove('filtered');
+            } else {
+                textEl.textContent = t('sortTriggerFiltered', { domain: selectedDomain, mode: sortLabel });
+                btn.classList.add('filtered');
+            }
+        }
+
+        function renderSortPopover() {
+            const pop = document.getElementById('sort-popover');
+            if (!pop) return;
+            const now = Date.now();
+            const domains = getDomainSummaryList();
+            const readyAll = profiles.filter(p => !isLimited(p, now)).length;
+
+            const sortOptionsHtml = SORT_MODES.map(key => `
+                <button type="button" class="sort-option ${sortMode === key ? 'active' : ''}" data-sort-mode="${escapeHtml(key)}">
+                    <span class="sort-option-left"><span>${escapeHtml(getSortLabel(key))}</span></span>
+                    <span class="sort-option-meta">${sortMode === key ? '&#10003;' : ''}</span>
+                </button>
+            `).join('');
+
+            const domainOptionsHtml = `
+                <button type="button" class="sort-option ${selectedDomain === 'all' ? 'active' : ''}" data-filter-domain="all">
+                    <span class="sort-option-left"><span>${escapeHtml(t('allWebsites'))}</span></span>
+                    <span class="sort-option-meta">${escapeHtml(t('readyRatio', { ready: readyAll, total: profiles.length }))}</span>
+                </button>
+            ` + domains.map(d => `
+                <button type="button" class="sort-option ${selectedDomain === d.domain ? 'active' : ''}" data-filter-domain="${escapeHtml(d.domain)}">
+                    <span class="sort-option-left">
+                        <span class="tab-logo-wrap">${renderLogoHtml(d.url, 14)}</span>
+                        <span>${escapeHtml(d.domain)}</span>
+                    </span>
+                    <span class="sort-option-meta">${escapeHtml(t('readyRatio', { ready: d.ready, total: d.total }))}</span>
+                </button>
+            `).join('');
+
+            pop.innerHTML = `
+                <div class="pop-section-title">${escapeHtml(t('sortSectionOrder'))}</div>
+                <div class="sort-list">${sortOptionsHtml}</div>
+                <div class="pop-divider"></div>
+                <div class="pop-section-title">${escapeHtml(t('sortSectionFilter'))}</div>
+                <div class="sort-list">${domainOptionsHtml}</div>
+                <div class="pop-footer">
+                    <button type="button" class="btn btn-sm" data-action="reset-sort">${escapeHtml(t('reset'))}</button>
+                    <button type="button" class="btn btn-sm btn-primary" data-action="save-sort">${escapeHtml(t('save'))}</button>
+                </div>
+            `;
+        }
+
+        function toggleSortPopover(anchorEl) {
+            const pop = document.getElementById('sort-popover');
+            if (!pop) return;
+            const wasOpen = pop.classList.contains('open');
+            closeAllPopovers();
+            if (wasOpen) return;
+            renderSortPopover();
+            positionPopover(pop, anchorEl, false);
+        }
+
+        /* ==================== SETTINGS & LANGUAGE POPOVER ==================== */
+        function renderSettingsPopover() {
+            const pop = document.getElementById('settings-popover');
+            if (!pop) return;
+            pop.innerHTML = `
+                <div class="pop-section-title">${escapeHtml(t('settingsLanguage'))}</div>
+                <div class="sort-list">
+                    <button type="button" class="sort-option ${currentLang === 'en' ? 'active' : ''}" data-set-lang="en">
+                        <span class="sort-option-left"><span>English</span><span style="font-size:10.5px; color:var(--text-dim);">(Default)</span></span>
+                        <span class="sort-option-meta">${currentLang === 'en' ? '&#10003;' : ''}</span>
+                    </button>
+                    <button type="button" class="sort-option ${currentLang === 'id' ? 'active' : ''}" data-set-lang="id">
+                        <span class="sort-option-left"><span>Bahasa Indonesia</span></span>
+                        <span class="sort-option-meta">${currentLang === 'id' ? '&#10003;' : ''}</span>
+                    </button>
+                </div>
+                <div class="pop-divider"></div>
+                <div class="settings-hint">${escapeHtml(t('settingsSavedHint'))}</div>
+            `;
+        }
+
+        function toggleSettingsPopover(anchorEl, alignRight = true) {
+            const pop = document.getElementById('settings-popover');
+            if (!pop) return;
+            const wasOpen = pop.classList.contains('open');
+            closeAllPopovers();
+            if (wasOpen) return;
+            renderSettingsPopover();
+            positionPopover(pop, anchorEl, alignRight);
+        }
+
+        /* ==================== TAB STRIP & SWITCHING ==================== */
+        function renderTabStrip() {
+            const strip = document.getElementById('tab-strip');
+            if (!strip) return;
+            const now = Date.now();
+            const readyCount = profiles.filter(p => !isLimited(p, now)).length;
+
+            const mainTabHtml = `
+                <button type="button" class="tab-item tab-pinned ${activeTabId === 'main' ? 'active' : ''}" role="tab" aria-selected="${activeTabId === 'main'}" data-tab-select="main">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path d="M4 6h16M4 12h16M4 18h16"></path>
+                    </svg>
+                    <span>${escapeHtml(t('tabMain'))}</span>
+                    <span class="tab-count-pill">${escapeHtml(t('tabReadyCount', { ready: readyCount, total: profiles.length }))}</span>
+                </button>
+            `;
+
+            const profileTabsHtml = openTabs
+                .map(id => findProfileById(id))
+                .filter(Boolean)
+                .map(p => {
+                    const limited = isLimited(p, now);
+                    const isActive = activeTabId === p.id;
+                    const timerHtml = limited
+                        ? `<span class="tab-timer" data-countdown-for="${escapeHtml(p.id)}" data-countdown-type="tab">${formatCountdown(p.limitUntil - now)}</span>`
+                        : '';
+                    return `
+                        <div class="tab-item ${isActive ? 'active' : ''} ${limited ? 'is-limited' : ''}" role="tab" aria-selected="${isActive}" data-tab-select="${escapeHtml(p.id)}" title="${escapeHtml(p.name)} — ${escapeHtml(p.email || p.url)}">
+                            <span class="tab-status-dot ${limited ? 'limited' : 'ready'}"></span>
+                            <span class="tab-logo-wrap">${renderLogoHtml(p.url, 14)}</span>
+                            <span class="tab-label">${escapeHtml(p.name)}</span>
+                            ${timerHtml}
+                            <button type="button" class="tab-close" data-tab-close="${escapeHtml(p.id)}" title="${escapeHtml(t('tabCloseTitle', { name: p.name }))}" aria-label="${escapeHtml(t('close'))}">&times;</button>
+                        </div>
+                    `;
+                }).join('');
+
+            const addBtnHtml = `<button type="button" class="tab-add-btn" id="tab-add-btn" title="${escapeHtml(t('tabAddTitle'))}" aria-label="${escapeHtml(t('tabAddTitle'))}">+</button>`;
+
+            strip.innerHTML = mainTabHtml + profileTabsHtml + addBtnHtml;
+        }
+
+        function renderQuickDropdown() {
+            const pop = document.getElementById('quick-dropdown');
+            if (!pop) return;
+            const now = Date.now();
+            const closedProfiles = profiles.filter(p => !openTabs.includes(p.id));
+
+            if (closedProfiles.length === 0) {
+                pop.innerHTML = `<div style="padding:10px; font-size:12px; color:var(--text-muted); text-align:center;">${escapeHtml(t('quickAllOpen'))}</div>`;
+                return;
+            }
+
+            pop.innerHTML = `<div class="pop-section-title">${escapeHtml(t('quickOpenTitle'))}</div>` + closedProfiles.map(p => {
+                const limited = isLimited(p, now);
+                return `
+                    <button type="button" class="quick-item" data-quick-open="${escapeHtml(p.id)}">
+                        <span class="quick-item-left">
+                            <span class="tab-logo-wrap">${renderLogoHtml(p.url, 14)}</span>
+                            <span class="quick-item-name">${escapeHtml(p.name)}</span>
+                        </span>
+                        <span class="quick-item-status ${limited ? 'limited' : 'ready'}">${escapeHtml(limited ? t('statusLimited') : t('statusReady'))}</span>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function switchTab(tabId) {
+            closeAllPopovers();
+            if (tabId !== 'main' && !openTabs.includes(tabId)) {
+                activeTabId = 'main';
+            } else {
+                activeTabId = tabId;
+            }
+
+            const mainPane = document.getElementById('view-main');
+            const profPane = document.getElementById('view-profile');
+            if (activeTabId === 'main') {
+                mainPane.classList.add('active');
+                profPane.classList.remove('active');
+            } else {
+                mainPane.classList.remove('active');
+                profPane.classList.add('active');
+            }
+
+            renderTabStrip();
+            renderActiveProfileView();
+            renderStatusBar();
+        }
+
+        function launchOrFocusProfile(profileId) {
+            const profile = findProfileById(profileId);
+            if (!profile) return;
+            const alreadyOpen = openTabs.includes(profileId);
+            if (!alreadyOpen) {
+                openTabs.push(profileId);
+                showToast(t('toastOpenedTitle'), t('toastOpenedMsg', { name: profile.name, folder: profile.folder }), 'info');
+            }
+            switchTab(profileId);
+            renderMainMenuTable();
+        }
+
+        function closeProfileTab(profileId, silent = false) {
+            const profile = findProfileById(profileId);
+            const idx = openTabs.indexOf(profileId);
+            if (idx === -1) return;
+
+            openTabs.splice(idx, 1);
+            if (activeTabId === profileId) {
+                if (openTabs.length === 0) {
+                    activeTabId = 'main';
+                } else {
+                    const fallbackIdx = Math.min(idx, openTabs.length - 1);
+                    activeTabId = openTabs[fallbackIdx];
+                }
+            }
+
+            if (!silent && profile) {
+                showToast(t('toastClosedTitle'), t('toastClosedMsg', { name: profile.name }), 'warn');
+            }
+            renderAll();
+        }
+
+        function switchToNextReadyProfile(currentProfileId) {
+            const now = Date.now();
+            const current = findProfileById(currentProfileId);
+            const currentDomain = current ? extractDomain(current.url) : '';
+
+            const readyOthers = profiles.filter(p => p.id !== currentProfileId && !isLimited(p, now));
+            if (readyOthers.length === 0) {
+                showToast(t('toastNoReadyTitle'), t('toastNoReadyMsg'), 'warn');
+                return;
+            }
+
+            // Prioritize another ready profile on the same website
+            const sameSite = readyOthers.find(p => extractDomain(p.url) === currentDomain);
+            const target = sameSite || readyOthers[0];
+            launchOrFocusProfile(target.id);
+            showToast(
+                t('toastSwitchedTitle'),
+                t('toastSwitchedMsg', { name: target.name, sameSite: sameSite ? t('sameSiteTag') : '' }),
+                'success'
+            );
+        }
+
+        /* ==================== MAIN MENU TABLE ==================== */
+        function getFilteredAndSortedProfiles() {
+            const now = Date.now();
+            const q = searchQuery.trim().toLowerCase();
+
+            const list = profiles.filter(p => {
+                const domain = extractDomain(p.url);
+                if (selectedDomain !== 'all' && domain !== selectedDomain) return false;
+                if (!q) return true;
+                const haystack = `${p.name} ${p.email} ${p.url} ${domain} ${p.folder} ${p.note || ''}`.toLowerCase();
+                return haystack.includes(q);
+            });
+
+            list.sort((a, b) => {
+                const aLim = isLimited(a, now) ? 1 : 0;
+                const bLim = isLimited(b, now) ? 1 : 0;
+                const aDom = extractDomain(a.url);
+                const bDom = extractDomain(b.url);
+
+                if (sortMode === 'status') {
+                    if (aLim !== bLim) return aLim - bLim;
+                    if (aLim && a.limitUntil !== b.limitUntil) return a.limitUntil - b.limitUntil;
+                    return a.name.localeCompare(b.name);
+                }
+                if (sortMode === 'web-az') {
+                    if (aDom !== bDom) return aDom.localeCompare(bDom);
+                    if (aLim !== bLim) return aLim - bLim;
+                    return a.name.localeCompare(b.name);
+                }
+                if (sortMode === 'name-az') {
+                    return a.name.localeCompare(b.name);
+                }
+                // Default 'group-web': grup domain lalu SIAP selalu di atas
+                if (aDom !== bDom) return aDom.localeCompare(bDom);
+                if (aLim !== bLim) return aLim - bLim;
+                if (aLim && a.limitUntil !== b.limitUntil) return a.limitUntil - b.limitUntil;
+                return a.name.localeCompare(b.name);
+            });
+
+            return list;
+        }
+
+        function buildProfileRowHtml(p, now) {
+            const limited = isLimited(p, now);
+            const isOpen = openTabs.includes(p.id);
+            const statusPillHtml = limited
+                ? `<button type="button" class="status-pill limited" data-open-note="${escapeHtml(p.id)}" title="${escapeHtml(t('statusToggleHint'))}">
+                        <span class="dot"></span>
+                        <span>${escapeHtml(t('statusLimited'))}</span>
+                        <span class="mono-text" data-countdown-for="${escapeHtml(p.id)}" data-countdown-type="row">${formatCountdown(p.limitUntil - now)}</span>
+                   </button>
+                   <div class="status-sub">${escapeHtml(t('resetsAt', { time: formatTimeDisplay(p.limitUntil) }))}</div>`
+                : `<button type="button" class="status-pill ready" data-open-note="${escapeHtml(p.id)}" title="${escapeHtml(t('statusToggleHint'))}">
+                        <span class="dot"></span>
+                        <span>${escapeHtml(t('statusReady'))}</span>
+                   </button>`;
+
+            const noteHtml = p.note && p.note.trim()
+                ? `<span class="note-text">${escapeHtml(p.note)}</span>`
+                : `<span class="note-placeholder">${escapeHtml(t('addNotePlaceholder'))}</span>`;
+
+            return `
+                <tr class="profile-row ${limited ? 'limited' : 'ready'}">
+                    <td>
+                        <div class="profile-cell">
+                            <div class="profile-logo-box">${renderLogoHtml(p.url, 18)}</div>
+                            <div class="profile-info">
+                                <div class="profile-name-line">
+                                    <span class="profile-name" title="${escapeHtml(p.name)}">${escapeHtml(p.name)}</span>
+                                    ${isOpen ? `<span class="running-tag">${escapeHtml(t('runningTag'))}</span>` : ''}
+                                </div>
+                                <div class="profile-sub" title="${escapeHtml(p.email)} · ${escapeHtml(p.folder)}">${escapeHtml(p.email || extractDomain(p.url))} · <span class="mono-text">${escapeHtml(p.folder)}</span></div>
+                            </div>
+                        </div>
+                    </td>
+                    <td>${statusPillHtml}</td>
+                    <td>
+                        <button type="button" class="note-cell-btn" data-open-note="${escapeHtml(p.id)}" title="${escapeHtml(t('editNoteHint'))}">
+                            ${noteHtml}
+                        </button>
+                    </td>
+                    <td>
+                        <div class="actions-group">
+                            ${isOpen
+                                ? `<button type="button" class="btn btn-sm btn-primary" data-play="${escapeHtml(p.id)}">${escapeHtml(t('btnFocus'))}</button>
+                                   <button type="button" class="btn btn-sm" data-stop="${escapeHtml(p.id)}">${escapeHtml(t('btnStop'))}</button>`
+                                : `<button type="button" class="btn btn-sm ${limited ? '' : 'btn-green'}" data-play="${escapeHtml(p.id)}">&#9654; ${escapeHtml(t('btnLaunch'))}</button>`
+                            }
+                            <button type="button" class="btn-icon" data-edit="${escapeHtml(p.id)}" title="${escapeHtml(t('editProfileTitle'))}" aria-label="${escapeHtml(t('editProfileTitle'))}">
+                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M12 20h9"></path>
+                                    <path d="M16.5 3.5a2.121 2.121 0 013 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+                                </svg>
+                            </button>
+                            <button type="button" class="btn-icon delete" data-delete="${escapeHtml(p.id)}" title="${escapeHtml(t('deleteProfileTitle'))}" aria-label="${escapeHtml(t('deleteProfileTitle'))}">
+                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M3 6h18"></path>
+                                    <path d="M8 6V4h8v2"></path>
+                                    <path d="M19 6l-1 14H6L5 6"></path>
+                                </svg>
+                            </button>
+                        </div>
+                    </td>
+                </tr>
+            `;
+        }
+
+        function renderMainMenuTable() {
+            const tbody = document.getElementById('profile-table-body');
+            if (!tbody) return;
+            const now = Date.now();
+            const list = getFilteredAndSortedProfiles();
+
+            if (list.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="4">
+                            <div class="empty-state">
+                                <strong>${escapeHtml(t('emptyTitle'))}</strong>
+                                <p>${escapeHtml(t('emptyDesc'))}</p>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            if (sortMode === 'group-web') {
+                const groups = new Map();
+                list.forEach(p => {
+                    const dom = extractDomain(p.url);
+                    if (!groups.has(dom)) groups.set(dom, []);
+                    groups.get(dom).push(p);
+                });
+
+                let html = '';
+                groups.forEach((items, domain) => {
+                    const collapsed = collapsedDomains.has(domain);
+                    const readyCount = items.filter(p => !isLimited(p, now)).length;
+                    const limitCount = items.length - readyCount;
+                    html += `
+                        <tr class="group-row" data-toggle-group="${escapeHtml(domain)}">
+                            <td colspan="4">
+                                <div class="group-header-inner">
+                                    <span class="group-header-left">
+                                        <span class="group-chevron">${collapsed ? '&#9654;' : '&#9660;'}</span>
+                                        <span class="tab-logo-wrap">${renderLogoHtml(items[0].url, 15)}</span>
+                                        <span>${escapeHtml(domain)}</span>
+                                    </span>
+                                    <span class="group-meta">${t('groupMeta', { ready: readyCount, limit: limitCount })}</span>
+                                </div>
+                            </td>
+                        </tr>
+                    `;
+                    if (!collapsed) {
+                        html += items.map(p => buildProfileRowHtml(p, now)).join('');
+                    }
+                });
+                tbody.innerHTML = html;
+                return;
+            }
+
+            tbody.innerHTML = list.map(p => buildProfileRowHtml(p, now)).join('');
+        }
+
+        /* ==================== IN-TAB ISOLATED BROWSER VIEW ==================== */
+        function renderActiveProfileView() {
+            const container = document.getElementById('view-profile');
+            if (!container) return;
+
+            if (activeTabId === 'main') {
+                container.innerHTML = '';
+                return;
+            }
+
+            const p = findProfileById(activeTabId);
+            if (!p) {
+                switchTab('main');
+                return;
+            }
+
+            const now = Date.now();
+            const limited = isLimited(p, now);
+            const siteName = getSiteDisplayName(p.url);
+            const domain = extractDomain(p.url);
+
+            const historyHtml = (p.sessions || []).map(item =>
+                `<div class="web-history-item" title="${escapeHtml(item)}">${escapeHtml(item)}</div>`
+            ).join('');
+
+            const messagesHtml = (p.messages || []).map(m => `
+                <div class="msg-bubble ${m.role === 'user' ? 'user' : 'assistant'}">
+                    <div class="msg-meta">${m.role === 'user' ? escapeHtml(p.email || p.name) : escapeHtml(siteName)} · ${escapeHtml(m.time || '')}</div>
+                    <div>${escapeHtml(m.text)}</div>
+                </div>
+            `).join('');
+
+            const bannerHtml = limited ? `
+                <div class="limit-banner">
+                    <div class="limit-banner-left">
+                        <span class="limit-banner-dot"></span>
+                        <span>${t('limitBannerText', { time: escapeHtml(formatTimeDisplay(p.limitUntil)) })} (<span class="mono-text" data-countdown-for="${escapeHtml(p.id)}" data-countdown-type="banner">${formatCountdown(p.limitUntil - now)}</span>)${p.note ? ` — ${escapeHtml(p.note)}` : ''}</span>
+                    </div>
+                    <div class="limit-banner-actions">
+                        <button type="button" class="btn btn-sm" data-open-terminate="${escapeHtml(p.id)}">${escapeHtml(t('btnEditNote'))}</button>
+                        <button type="button" class="btn btn-sm btn-green" data-switch-ready="${escapeHtml(p.id)}">${escapeHtml(t('btnSwitchReady'))}</button>
+                    </div>
+                </div>
+            ` : '';
+
+            container.innerHTML = `
+                <div class="browser-bar">
+                    <div class="nav-btns">
+                        <button type="button" class="btn-icon" title="${escapeHtml(t('navBack'))}" aria-label="${escapeHtml(t('navBack'))}">&#8592;</button>
+                        <button type="button" class="btn-icon" title="${escapeHtml(t('navForward'))}" aria-label="${escapeHtml(t('navForward'))}">&#8594;</button>
+                        <button type="button" class="btn-icon" data-reload-tab="${escapeHtml(p.id)}" title="${escapeHtml(t('navReload'))}" aria-label="${escapeHtml(t('navReload'))}">&#8635;</button>
+                    </div>
+
+                    <div class="url-box" title="${escapeHtml(p.url)}">
+                        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#16A34A" stroke-width="2.2" style="flex-shrink:0;">
+                            <rect x="4" y="11" width="16" height="10" rx="2"></rect>
+                            <path d="M8 11V7a4 4 0 018 0v4"></path>
+                        </svg>
+                        <span>${escapeHtml(p.url)}</span>
+                    </div>
+
+                    <div class="profile-context-pill" title="${escapeHtml(p.name)} · ${escapeHtml(p.email)} · ${escapeHtml(p.folder)}">
+                        <span class="tab-logo-wrap">${renderLogoHtml(p.url, 14)}</span>
+                        <strong>${escapeHtml(p.name)}</strong>
+                        <span class="ctx-meta">· ${escapeHtml(p.email || domain)} · <span class="mono-text">${escapeHtml(p.folder)}</span></span>
+                    </div>
+
+                    <div class="browser-bar-right">
+                        <button type="button" class="status-pill ${limited ? 'limited' : 'ready'}" data-toggle-status="${escapeHtml(p.id)}" title="${escapeHtml(t('toggleStatusTitle'))}">
+                            <span class="dot"></span>
+                            <span>${escapeHtml(limited ? t('statusLimited') : t('statusReady'))}</span>
+                            ${limited ? `<span class="mono-text" data-countdown-for="${escapeHtml(p.id)}" data-countdown-type="pill">${formatCountdown(p.limitUntil - now)}</span>` : ''}
+                        </button>
+                        <button type="button" class="btn btn-sm" id="btn-terminate-tab" data-open-terminate="${escapeHtml(p.id)}">${escapeHtml(t('btnTerminate'))}</button>
+                    </div>
+                </div>
+
+                <div class="web-frame">
+                    <aside class="web-sidebar">
+                        <div class="web-brand">
+                            <span class="tab-logo-wrap" style="width:18px;height:18px;">${renderLogoHtml(p.url, 17)}</span>
+                            <span>${escapeHtml(siteName)}</span>
+                        </div>
+
+                        <div style="flex:1; min-height:0; display:flex; flex-direction:column;">
+                            <div class="web-sidebar-label">${escapeHtml(t('sessionHistory'))}</div>
+                            <div class="web-history-list">${historyHtml}</div>
+                        </div>
+
+                        <div class="web-account-card">
+                            <div class="web-sidebar-label" style="margin-bottom:2px;">${escapeHtml(t('savedSession'))}</div>
+                            <strong>${escapeHtml(p.email || t('notSet'))}</strong>
+                            <div class="mono-text">--user-data-dir=${escapeHtml(p.folder)}</div>
+                        </div>
+                    </aside>
+
+                    <div class="web-main">
+                        <div class="web-main-header">
+                            <span>${escapeHtml(t('isolatedHeader', { site: siteName, name: p.name }))}</span>
+                            ${p.note ? `<span style="color:var(--text-secondary);">${escapeHtml(t('notePrefix', { note: p.note }))}</span>` : `<span style="color:var(--text-dim);">${escapeHtml(t('noNotesAdded'))}</span>`}
+                        </div>
+                        ${bannerHtml}
+                        <div class="chat-scroll" id="chat-scroll-area">${messagesHtml}</div>
+                        <form class="chat-composer" id="chat-form" data-profile-id="${escapeHtml(p.id)}">
+                            <input type="text" id="chat-input" placeholder="${escapeHtml(t('composerPlaceholder', { name: p.name }))}" ${limited ? 'disabled' : ''}>
+                            <button type="submit" class="btn btn-primary" style="height:34px; padding:0 14px;" ${limited ? 'disabled' : ''}>${escapeHtml(t('btnSend'))}</button>
+                        </form>
+                    </div>
+                </div>
+            `;
+
+            const scrollEl = document.getElementById('chat-scroll-area');
+            if (scrollEl) {
+                scrollEl.scrollTop = scrollEl.scrollHeight;
+            }
+        }
+
+        /* ==================== POPOVER: TERMINATE & NOTE (IN-TAB) ==================== */
+        function toggleTerminatePopover(profileId, anchorEl) {
+            const pop = document.getElementById('terminate-popover');
+            const p = findProfileById(profileId);
+            if (!pop || !p) return;
+
+            const wasSameOpen = pop.classList.contains('open') && activeTerminateProfileId === profileId;
+            closeAllPopovers();
+            if (wasSameOpen) return;
+
+            activeTerminateProfileId = profileId;
+            const limited = isLimited(p);
+            const timeVal = limited ? timestampToTimeInput(p.limitUntil) : '';
+
+            pop.innerHTML = `
+                <div class="pop-title">
+                    <span>${escapeHtml(t('terminateTitle', { name: p.name }))}</span>
+                    <button type="button" class="toast-close" data-action="close-popovers" aria-label="${escapeHtml(t('close'))}">&times;</button>
+                </div>
+                <div class="field-group">
+                    <label class="field-label" for="tp-note">${escapeHtml(t('terminateNoteLabel'))}</label>
+                    <textarea class="field-textarea" id="tp-note" placeholder="${escapeHtml(t('terminateNotePlaceholder'))}">${escapeHtml(p.note || '')}</textarea>
+                </div>
+                <div class="field-group">
+                    <label class="checkbox-row">
+                        <input type="checkbox" id="tp-limit-check" ${limited ? 'checked' : ''}>
+                        <span>${escapeHtml(t('markLimitedLabel'))}</span>
+                    </label>
+                    <div class="limit-time-row ${limited ? 'show' : ''}" id="tp-limit-wrap">
+                        <label class="field-label" for="tp-limit-time">${escapeHtml(t('limitTimeOptionalLabel', { tz: getShortTimeZone() }))}</label>
+                        <input type="time" class="field-input" id="tp-limit-time" value="${escapeHtml(timeVal)}">
+                    </div>
+                </div>
+                <div class="pop-footer">
+                    <button type="button" class="btn btn-sm" data-action="close-popovers">${escapeHtml(t('cancel'))}</button>
+                    <div class="pop-footer-right">
+                        <button type="button" class="btn btn-sm" data-action="tp-save-note">${escapeHtml(t('btnSaveNote'))}</button>
+                        <button type="button" class="btn btn-sm btn-danger" data-action="tp-terminate">${escapeHtml(t('btnTerminate'))}</button>
+                    </div>
+                </div>
+            `;
+
+            const chk = document.getElementById('tp-limit-check');
+            const wrap = document.getElementById('tp-limit-wrap');
+            if (chk && wrap) {
+                chk.addEventListener('change', () => {
+                    wrap.classList.toggle('show', chk.checked);
+                });
+            }
+
+            positionPopover(pop, anchorEl, true);
+            const noteInput = document.getElementById('tp-note');
+            if (noteInput) noteInput.focus();
+        }
+
+        function applyTerminatePopoverChanges(shouldTerminate) {
+            const p = findProfileById(activeTerminateProfileId);
+            if (!p) return;
+
+            const noteEl = document.getElementById('tp-note');
+            const chkEl = document.getElementById('tp-limit-check');
+            const timeEl = document.getElementById('tp-limit-time');
+
+            p.note = noteEl ? noteEl.value.trim() : p.note;
+
+            if (chkEl && chkEl.checked) {
+                const parsed = timeInputToNextTimestamp(timeEl ? timeEl.value : '');
+                p.limitUntil = parsed || (p.limitUntil && p.limitUntil > Date.now() ? p.limitUntil : Date.now() + 3 * 3600 * 1000);
+            } else {
+                p.limitUntil = null;
+            }
+
+            const nameCopy = p.name;
+            const idCopy = p.id;
+            closeAllPopovers();
+
+            if (shouldTerminate) {
+                closeProfileTab(idCopy, true);
+                showToast(t('toastTerminatedTitle'), t('toastTerminatedMsg', { name: nameCopy }), 'warn');
+            } else {
+                renderAll();
+                showToast(t('toastNoteSavedTitle'), t('toastNoteSavedMsg', { name: nameCopy }), 'info');
+            }
+        }
+
+        /* ==================== POPOVER: QUICK NOTE & STATUS (MAIN MENU) ==================== */
+        function toggleNotePopover(profileId, anchorEl) {
+            const pop = document.getElementById('note-popover');
+            const p = findProfileById(profileId);
+            if (!pop || !p) return;
+
+            const wasSameOpen = pop.classList.contains('open') && activeNoteProfileId === profileId;
+            closeAllPopovers();
+            if (wasSameOpen) return;
+
+            activeNoteProfileId = profileId;
+            const limited = isLimited(p);
+            const timeVal = limited ? timestampToTimeInput(p.limitUntil) : '';
+
+            pop.innerHTML = `
+                <div class="pop-title">
+                    <span>${escapeHtml(t('noteModalTitle', { name: p.name }))}</span>
+                    <button type="button" class="toast-close" data-action="close-popovers" aria-label="${escapeHtml(t('close'))}">&times;</button>
+                </div>
+                <div class="field-group">
+                    <label class="field-label" for="np-note">${escapeHtml(t('noteLabel'))}</label>
+                    <textarea class="field-textarea" id="np-note" placeholder="${escapeHtml(t('notePlaceholder'))}">${escapeHtml(p.note || '')}</textarea>
+                </div>
+                <div class="field-group">
+                    <label class="checkbox-row">
+                        <input type="checkbox" id="np-limit-check" ${limited ? 'checked' : ''}>
+                        <span>${escapeHtml(t('markLimitedLabel'))}</span>
+                    </label>
+                    <div class="limit-time-row ${limited ? 'show' : ''}" id="np-limit-wrap">
+                        <label class="field-label" for="np-limit-time">${escapeHtml(t('limitTimeOptionalLabel', { tz: getShortTimeZone() }))}</label>
+                        <input type="time" class="field-input" id="np-limit-time" value="${escapeHtml(timeVal)}">
+                    </div>
+                </div>
+                <div class="pop-footer">
+                    <button type="button" class="btn btn-sm" data-action="close-popovers">${escapeHtml(t('cancel'))}</button>
+                    <button type="button" class="btn btn-sm btn-primary" data-action="np-save">${escapeHtml(t('save'))}</button>
+                </div>
+            `;
+
+            const chk = document.getElementById('np-limit-check');
+            const wrap = document.getElementById('np-limit-wrap');
+            if (chk && wrap) {
+                chk.addEventListener('change', () => {
+                    wrap.classList.toggle('show', chk.checked);
+                });
+            }
+
+            positionPopover(pop, anchorEl, false);
+            const noteInput = document.getElementById('np-note');
+            if (noteInput) noteInput.focus();
+        }
+
+        function saveNotePopover() {
+            const p = findProfileById(activeNoteProfileId);
+            if (!p) return;
+
+            const noteEl = document.getElementById('np-note');
+            const chkEl = document.getElementById('np-limit-check');
+            const timeEl = document.getElementById('np-limit-time');
+
+            p.note = noteEl ? noteEl.value.trim() : p.note;
+            if (chkEl && chkEl.checked) {
+                const parsed = timeInputToNextTimestamp(timeEl ? timeEl.value : '');
+                p.limitUntil = parsed || (p.limitUntil && p.limitUntil > Date.now() ? p.limitUntil : Date.now() + 3 * 3600 * 1000);
+            } else {
+                p.limitUntil = null;
+            }
+
+            closeAllPopovers();
+            renderAll();
+            showToast(t('toastNoteSavedTitle'), t('toastNoteSavedMsg', { name: p.name }), 'info');
+        }
+
+        /* ==================== PROFILE MODAL (CREATE / EDIT) ==================== */
+        function updateProfileModalLogoPreview() {
+            const urlInput = document.getElementById('pm-url');
+            const preview = document.getElementById('pm-logo-preview');
+            const hint = document.getElementById('pm-domain-hint');
+            if (!urlInput || !preview || !hint) return;
+            const raw = urlInput.value.trim() || 'https://claude.ai';
+            const dom = extractDomain(raw);
+            preview.innerHTML = renderLogoHtml(raw, 20);
+            hint.textContent = t('domainHint', { domain: dom });
+        }
+
+        function openProfileModal(profileId = null) {
+            closeAllPopovers();
+            const modal = document.getElementById('profile-modal');
+            const title = document.getElementById('pm-title');
+            const submitBtn = document.getElementById('pm-submit');
+            const nameEl = document.getElementById('pm-name');
+            const urlEl = document.getElementById('pm-url');
+            const emailEl = document.getElementById('pm-email');
+            const folderEl = document.getElementById('pm-folder');
+            const noteEl = document.getElementById('pm-note');
+            const limitChk = document.getElementById('pm-is-limited');
+            const limitWrap = document.getElementById('pm-limit-time-wrap');
+            const limitTime = document.getElementById('pm-limit-time');
+
+            editingProfileId = profileId;
+            if (profileId) {
+                const p = findProfileById(profileId);
+                if (!p) return;
+                folderManuallyEdited = true;
+                title.textContent = t('modalEditTitle');
+                submitBtn.textContent = t('modalSaveBtn');
+                nameEl.value = p.name;
+                urlEl.value = p.url;
+                emailEl.value = p.email || '';
+                folderEl.value = p.folder;
+                noteEl.value = p.note || '';
+                const limited = isLimited(p);
+                limitChk.checked = limited;
+                limitWrap.classList.toggle('show', limited);
+                limitTime.value = limited ? timestampToTimeInput(p.limitUntil) : '';
+            } else {
+                folderManuallyEdited = false;
+                title.textContent = t('modalNewTitle');
+                submitBtn.textContent = t('modalCreateBtn');
+                nameEl.value = '';
+                urlEl.value = 'https://claude.ai';
+                emailEl.value = '';
+                folderEl.value = 'profiles/' + t('defaultFolderSlug');
+                noteEl.value = '';
+                limitChk.checked = false;
+                limitWrap.classList.remove('show');
+                limitTime.value = '';
+            }
+
+            updateProfileModalLogoPreview();
+            modal.classList.add('open');
+            nameEl.focus();
+        }
+
+        function closeProfileModal() {
+            const modal = document.getElementById('profile-modal');
+            if (modal) modal.classList.remove('open');
+            editingProfileId = null;
+        }
+
+        function handleProfileFormSubmit(e) {
+            e.preventDefault();
+            const name = document.getElementById('pm-name').value.trim();
+            const url = normalizeUrl(document.getElementById('pm-url').value);
+            const email = document.getElementById('pm-email').value.trim();
+            const folder = document.getElementById('pm-folder').value.trim() || slugifyFolder(name);
+            const note = document.getElementById('pm-note').value.trim();
+            const isLimChecked = document.getElementById('pm-is-limited').checked;
+            const timeVal = document.getElementById('pm-limit-time').value;
+
+            if (!name) return;
+
+            let limitUntil = null;
+            if (isLimChecked) {
+                limitUntil = timeInputToNextTimestamp(timeVal) || (Date.now() + 3 * 3600 * 1000);
+            }
+
+            if (editingProfileId) {
+                const p = findProfileById(editingProfileId);
+                if (p) {
+                    p.name = name;
+                    p.url = url;
+                    p.email = email;
+                    p.folder = folder;
+                    p.note = note;
+                    p.limitUntil = limitUntil;
+                    showToast(t('toastUpdatedTitle'), t('toastUpdatedMsg', { name }), 'info');
+                }
+            } else {
+                const newId = 'p_' + Date.now();
+                const siteName = getSiteDisplayName(url);
+                const nowClock = formatTimeDisplay(Date.now()).split(' ')[0];
+                profiles.push({
+                    id: newId,
+                    name,
+                    url,
+                    email,
+                    folder,
+                    note,
+                    limitUntil,
+                    sessions: [`${siteName} session`],
+                    messages: [
+                        { role: 'assistant', text: t('demoReply', { name, folder }), time: nowClock }
+                    ]
+                });
+                showToast(t('toastCreatedTitle'), t('toastCreatedMsg', { name }), 'success');
+            }
+
+            closeProfileModal();
+            renderAll();
+        }
+
+        /* ==================== CONFIRM MODAL (NO alert()/confirm()) ==================== */
+        function openConfirmModal(title, message, confirmLabel, onConfirm) {
+            closeAllPopovers();
+            document.getElementById('cm-title').textContent = title || t('confirmDefaultTitle');
+            document.getElementById('cm-message').textContent = message;
+            document.getElementById('cm-confirm').textContent = confirmLabel || t('confirmDefaultBtn');
+            confirmAction = onConfirm;
+            document.getElementById('confirm-modal').classList.add('open');
+        }
+
+        function closeConfirmModal() {
+            document.getElementById('confirm-modal').classList.remove('open');
+            confirmAction = null;
+        }
+
+        /* ==================== STATUS BAR ==================== */
+        function renderStatusBar() {
+            const el = document.getElementById('status-bar-stats');
+            if (!el) return;
+            const now = Date.now();
+            const ready = profiles.filter(p => !isLimited(p, now)).length;
+            const limited = profiles.length - ready;
+            el.innerHTML = `
+                <span>${t('sbTotal', { n: profiles.length })}</span>
+                <span>|</span>
+                <span><span class="status-dot-inline" style="background:var(--green);"></span>${t('sbReady', { n: ready })}</span>
+                <span>|</span>
+                <span><span class="status-dot-inline" style="background:var(--limit-dot);"></span>${t('sbLimited', { n: limited })}</span>
+                <span>|</span>
+                <span>${t('sbOpenTabs', { n: openTabs.length })}</span>
+            `;
+        }
+
+        /* ==================== TOAST ==================== */
+        function showToast(title, msg, type = 'info', actionLabel = null, onAction = null) {
+            const container = document.getElementById('toast-container');
+            if (!container) return;
+
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+
+            const content = document.createElement('div');
+            content.style.minWidth = '0';
+            content.innerHTML = `
+                <div class="toast-title">${escapeHtml(title)}</div>
+                <div class="toast-msg">${escapeHtml(msg)}</div>
+            `;
+
+            if (actionLabel && typeof onAction === 'function') {
+                const acts = document.createElement('div');
+                acts.className = 'toast-actions';
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'btn btn-sm btn-green';
+                btn.textContent = actionLabel;
+                btn.addEventListener('click', () => {
+                    onAction();
+                    toast.remove();
+                });
+                acts.appendChild(btn);
+                content.appendChild(acts);
+            }
+
+            const closeBtn = document.createElement('button');
+            closeBtn.type = 'button';
+            closeBtn.className = 'toast-close';
+            closeBtn.innerHTML = '&times;';
+            closeBtn.setAttribute('aria-label', t('close'));
+            closeBtn.addEventListener('click', () => toast.remove());
+
+            toast.appendChild(content);
+            toast.appendChild(closeBtn);
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                if (toast.isConnected) toast.remove();
+            }, actionLabel ? 6500 : 3800);
+        }
+
+        /* ==================== REAL-TIME CLOCK & COUNTDOWNS ==================== */
+        function tick() {
+            const clockEl = document.getElementById('sb-clock');
+            if (clockEl) clockEl.textContent = formatClockNow();
+
+            const now = Date.now();
+            let transitioned = false;
+
+            profiles.forEach(p => {
+                if (p.limitUntil && now >= p.limitUntil) {
+                    p.limitUntil = null;
+                    transitioned = true;
+                    showToast(
+                        t('toastReadyAgainTitle'),
+                        t('toastReadyAgainMsg', { name: p.name }),
+                        'success',
+                        t('toastReadyAgainAction'),
+                        () => launchOrFocusProfile(p.id)
+                    );
+                }
+            });
+
+            if (transitioned) {
+                renderAll();
+                return;
+            }
+
+            // Update countdown labels directly to preserve input focus
+            document.querySelectorAll('[data-countdown-for]').forEach(node => {
+                const id = node.getAttribute('data-countdown-for');
+                const p = findProfileById(id);
+                if (p && p.limitUntil && p.limitUntil > now) {
+                    node.textContent = formatCountdown(p.limitUntil - now);
+                }
+            });
+        }
+
+        /* ==================== RENDER ALL & INIT ==================== */
+        function renderAll() {
+            renderTabStrip();
+            renderSortTrigger();
+            renderMainMenuTable();
+            renderActiveProfileView();
+            renderStatusBar();
+        }
+
+        function initDemo() {
+            profiles = createInitialProfiles();
+            openTabs = ['p1', 'p4']; // Claude Primary (READY) & Claude Coding #2 (22s auto demo)
+            activeTabId = 'main';
+            searchQuery = '';
+            const searchEl = document.getElementById('search-input');
+            if (searchEl) searchEl.value = '';
+            collapsedDomains.clear();
+            loadSortPrefs();
+            closeAllPopovers();
+            renderStaticText();
+            switchTab('main');
+            renderAll();
+
+            if (clockTimerId) clearInterval(clockTimerId);
+            tick();
+            clockTimerId = setInterval(tick, 1000);
+        }
+
+        /* ==================== EVENT DELEGATION & LISTENERS ==================== */
+        document.addEventListener('DOMContentLoaded', () => {
+            loadLangPref();
+            initDemo();
+
+            // Search
+            document.getElementById('search-input').addEventListener('input', (e) => {
+                searchQuery = e.target.value;
+                renderMainMenuTable();
+            });
+
+            // Toolbar Buttons
+            document.getElementById('sort-trigger-btn').addEventListener('click', (e) => {
+                e.stopPropagation();
+                toggleSortPopover(e.currentTarget);
+            });
+            document.getElementById('btn-settings').addEventListener('click', (e) => {
+                e.stopPropagation();
+                toggleSettingsPopover(e.currentTarget, true);
+            });
+            document.getElementById('btn-new-profile').addEventListener('click', () => openProfileModal());
+
+            // Status Bar Language & Reset Demo
+            document.getElementById('sb-lang-btn').addEventListener('click', (e) => {
+                e.stopPropagation();
+                toggleSettingsPopover(e.currentTarget, true);
+            });
+            document.getElementById('btn-reset-demo').addEventListener('click', () => {
+                openConfirmModal(
+                    t('confirmResetTitle'),
+                    t('confirmResetMsg'),
+                    t('confirmResetBtn'),
+                    () => {
+                        initDemo();
+                        showToast(t('toastResetTitle'), t('toastResetMsg'), 'info');
+                    }
+                );
+            });
+
+            // Settings Popover delegation
+            document.getElementById('settings-popover').addEventListener('click', (e) => {
+                const langBtn = e.target.closest('[data-set-lang]');
+                if (!langBtn) return;
+                setLanguage(langBtn.getAttribute('data-set-lang'));
+            });
+
+            // Tab Strip delegation
+            document.getElementById('tab-strip').addEventListener('click', (e) => {
+                const addBtn = e.target.closest('#tab-add-btn');
+                if (addBtn) {
+                    e.stopPropagation();
+                    const pop = document.getElementById('quick-dropdown');
+                    const wasOpen = pop.classList.contains('open');
+                    closeAllPopovers();
+                    if (!wasOpen) {
+                        renderQuickDropdown();
+                        positionPopover(pop, addBtn, false);
+                    }
+                    return;
+                }
+
+                const closeBtn = e.target.closest('[data-tab-close]');
+                if (closeBtn) {
+                    e.stopPropagation();
+                    closeProfileTab(closeBtn.getAttribute('data-tab-close'));
+                    return;
+                }
+
+                const tabItem = e.target.closest('[data-tab-select]');
+                if (tabItem) {
+                    switchTab(tabItem.getAttribute('data-tab-select'));
+                }
+            });
+
+            // Quick Add Tab dropdown delegation
+            document.getElementById('quick-dropdown').addEventListener('click', (e) => {
+                const btn = e.target.closest('[data-quick-open]');
+                if (!btn) return;
+                launchOrFocusProfile(btn.getAttribute('data-quick-open'));
+            });
+
+            // Unified Sort popover delegation
+            document.getElementById('sort-popover').addEventListener('click', (e) => {
+                const modeBtn = e.target.closest('[data-sort-mode]');
+                if (modeBtn) {
+                    sortMode = modeBtn.getAttribute('data-sort-mode');
+                    renderSortTrigger();
+                    renderSortPopover();
+                    renderMainMenuTable();
+                    return;
+                }
+
+                const domBtn = e.target.closest('[data-filter-domain]');
+                if (domBtn) {
+                    selectedDomain = domBtn.getAttribute('data-filter-domain');
+                    renderSortTrigger();
+                    renderSortPopover();
+                    renderMainMenuTable();
+                    return;
+                }
+
+                const actionBtn = e.target.closest('[data-action]');
+                if (actionBtn) {
+                    const act = actionBtn.getAttribute('data-action');
+                    if (act === 'save-sort') saveSortPrefs();
+                    if (act === 'reset-sort') resetSortPrefs();
+                }
+            });
+
+            // Main Menu Table delegation
+            document.getElementById('profile-table-body').addEventListener('click', (e) => {
+                const grp = e.target.closest('[data-toggle-group]');
+                if (grp) {
+                    const dom = grp.getAttribute('data-toggle-group');
+                    if (collapsedDomains.has(dom)) collapsedDomains.delete(dom);
+                    else collapsedDomains.add(dom);
+                    renderMainMenuTable();
+                    return;
+                }
+
+                const playBtn = e.target.closest('[data-play]');
+                if (playBtn) {
+                    launchOrFocusProfile(playBtn.getAttribute('data-play'));
+                    return;
+                }
+
+                const stopBtn = e.target.closest('[data-stop]');
+                if (stopBtn) {
+                    closeProfileTab(stopBtn.getAttribute('data-stop'));
+                    return;
+                }
+
+                const editBtn = e.target.closest('[data-edit]');
+                if (editBtn) {
+                    openProfileModal(editBtn.getAttribute('data-edit'));
+                    return;
+                }
+
+                const delBtn = e.target.closest('[data-delete]');
+                if (delBtn) {
+                    const id = delBtn.getAttribute('data-delete');
+                    const p = findProfileById(id);
+                    if (!p) return;
+                    openConfirmModal(
+                        t('confirmDeleteTitle'),
+                        t('confirmDeleteMsg', { name: p.name, folder: p.folder }),
+                        t('confirmDeleteBtn'),
+                        () => {
+                            openTabs = openTabs.filter(tid => tid !== id);
+                            profiles = profiles.filter(item => item.id !== id);
+                            if (activeTabId === id) activeTabId = 'main';
+                            renderAll();
+                            showToast(t('toastDeletedTitle'), t('toastDeletedMsg', { name: p.name }), 'warn');
+                        }
+                    );
+                    return;
+                }
+
+                const noteBtn = e.target.closest('[data-open-note]');
+                if (noteBtn) {
+                    e.stopPropagation();
+                    toggleNotePopover(noteBtn.getAttribute('data-open-note'), noteBtn);
+                }
+            });
+
+            // Active Profile View delegation
+            const viewProfile = document.getElementById('view-profile');
+            viewProfile.addEventListener('click', (e) => {
+                const termBtn = e.target.closest('[data-open-terminate]');
+                if (termBtn) {
+                    e.stopPropagation();
+                    toggleTerminatePopover(termBtn.getAttribute('data-open-terminate'), termBtn);
+                    return;
+                }
+
+                const statusBtn = e.target.closest('[data-toggle-status]');
+                if (statusBtn) {
+                    const p = findProfileById(statusBtn.getAttribute('data-toggle-status'));
+                    if (!p) return;
+                    if (isLimited(p)) {
+                        p.limitUntil = null;
+                        showToast(t('toastStatusTitle'), t('toastStatusReadyMsg', { name: p.name }), 'success');
+                    } else {
+                        p.limitUntil = Date.now() + 3 * 3600 * 1000;
+                        showToast(t('toastStatusTitle'), t('toastStatusLimitedMsg', { name: p.name }), 'warn');
+                    }
+                    renderAll();
+                    return;
+                }
+
+                const nextReadyBtn = e.target.closest('[data-switch-ready]');
+                if (nextReadyBtn) {
+                    switchToNextReadyProfile(nextReadyBtn.getAttribute('data-switch-ready'));
+                    return;
+                }
+
+                const reloadBtn = e.target.closest('[data-reload-tab]');
+                if (reloadBtn) {
+                    const p = findProfileById(reloadBtn.getAttribute('data-reload-tab'));
+                    if (p) showToast(t('toastReloadedTitle'), t('toastReloadedMsg', { domain: extractDomain(p.url), name: p.name }), 'info');
+                }
+            });
+
+            viewProfile.addEventListener('submit', (e) => {
+                if (e.target && e.target.id === 'chat-form') {
+                    e.preventDefault();
+                    const p = findProfileById(e.target.getAttribute('data-profile-id'));
+                    const input = document.getElementById('chat-input');
+                    if (!p || !input) return;
+                    const text = input.value.trim();
+                    if (!text) return;
+                    const nowStr = formatTimeDisplay(Date.now()).split(' ')[0];
+                    p.messages.push({ role: 'user', text, time: nowStr });
+                    p.messages.push({
+                        role: 'assistant',
+                        text: t('demoReply', { name: p.name, folder: p.folder }),
+                        time: nowStr
+                    });
+                    if (!p.sessions.includes(text)) {
+                        p.sessions.unshift(text);
+                        if (p.sessions.length > 6) p.sessions.pop();
+                    }
+                    renderActiveProfileView();
+                }
+            });
+
+            // Terminate Popover delegation
+            document.getElementById('terminate-popover').addEventListener('click', (e) => {
+                const actBtn = e.target.closest('[data-action]');
+                if (!actBtn) return;
+                const act = actBtn.getAttribute('data-action');
+                if (act === 'close-popovers') closeAllPopovers();
+                if (act === 'tp-save-note') applyTerminatePopoverChanges(false);
+                if (act === 'tp-terminate') applyTerminatePopoverChanges(true);
+            });
+
+            // Note Popover delegation
+            document.getElementById('note-popover').addEventListener('click', (e) => {
+                const actBtn = e.target.closest('[data-action]');
+                if (!actBtn) return;
+                const act = actBtn.getAttribute('data-action');
+                if (act === 'close-popovers') closeAllPopovers();
+                if (act === 'np-save') saveNotePopover();
+            });
+
+            // Profile Modal listeners
+            document.getElementById('profile-form').addEventListener('submit', handleProfileFormSubmit);
+            document.getElementById('pm-close-x').addEventListener('click', closeProfileModal);
+            document.getElementById('pm-cancel').addEventListener('click', closeProfileModal);
+            document.getElementById('profile-modal').addEventListener('click', (e) => {
+                if (e.target.id === 'profile-modal') closeProfileModal();
+            });
+            document.getElementById('pm-name').addEventListener('input', (e) => {
+                if (!editingProfileId && !folderManuallyEdited) {
+                    document.getElementById('pm-folder').value = slugifyFolder(e.target.value);
+                }
+            });
+            document.getElementById('pm-folder').addEventListener('input', () => {
+                folderManuallyEdited = true;
+            });
+            document.getElementById('pm-url').addEventListener('input', updateProfileModalLogoPreview);
+            document.getElementById('pm-quick-urls').addEventListener('click', (e) => {
+                const chip = e.target.closest('[data-url]');
+                if (!chip) return;
+                document.getElementById('pm-url').value = chip.getAttribute('data-url');
+                updateProfileModalLogoPreview();
+            });
+            document.getElementById('pm-is-limited').addEventListener('change', (e) => {
+                document.getElementById('pm-limit-time-wrap').classList.toggle('show', e.target.checked);
+            });
+
+            // Confirm Modal listeners
+            document.getElementById('cm-close-x').addEventListener('click', closeConfirmModal);
+            document.getElementById('cm-cancel').addEventListener('click', closeConfirmModal);
+            document.getElementById('cm-confirm').addEventListener('click', () => {
+                const fn = confirmAction;
+                closeConfirmModal();
+                if (typeof fn === 'function') fn();
+            });
+            document.getElementById('confirm-modal').addEventListener('click', (e) => {
+                if (e.target.id === 'confirm-modal') closeConfirmModal();
+            });
+
+            // Close popovers on outside click / Escape
+            document.addEventListener('click', (e) => {
+                if (!e.target.closest('.popover') &&
+                    !e.target.closest('#sort-trigger-btn') &&
+                    !e.target.closest('#btn-settings') &&
+                    !e.target.closest('#sb-lang-btn') &&
+                    !e.target.closest('#tab-add-btn') &&
+                    !e.target.closest('[data-open-terminate]') &&
+                    !e.target.closest('[data-open-note]')) {
+                    closeAllPopovers();
+                }
+            });
+
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') {
+                    closeAllPopovers();
+                    closeProfileModal();
+                    closeConfirmModal();
+                }
+            });
+
+            window.addEventListener('resize', closeAllPopovers);
+        });
+    </script>
+</body>
+</html>

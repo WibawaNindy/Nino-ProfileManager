@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Profile Manager</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- ==================== TOP TAB BAR ==================== -->
+    <header class="titlebar" data-tauri-drag-region>
+      <div class="tab-strip" id="tab-strip" role="tablist" aria-label="Profile Tabs" data-tauri-drag-region></div>
+
+      <div class="window-controls">
+        <button type="button" class="win-ctrl" id="win-minimize" title="Minimize" aria-label="Minimize">&#8722;</button>
+        <button type="button" class="win-ctrl" id="win-maximize" title="Maximize" aria-label="Maximize">&#9633;</button>
+        <button type="button" class="win-ctrl close" id="win-close" title="Close" aria-label="Close">&#10005;</button>
+      </div>
+    </header>
+
+    <!-- ==================== MAIN WORKSPACE ==================== -->
+    <main class="workspace">
+      <!-- VIEW 1: MAIN MENU -->
+      <section class="view-pane active" id="view-main" aria-label="Profiles">
+        <div class="toolbar">
+          <div class="toolbar-left">
+            <div class="search-box">
+              <svg class="search-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="11" cy="11" r="8"></circle>
+                <path d="M21 21l-4.35-4.35"></path>
+              </svg>
+              <input type="text" id="search-input" placeholder="Search profiles, accounts, domains, notes..." />
+            </div>
+
+            <button type="button" class="sort-trigger" id="sort-trigger-btn" title="Sort and filter by website">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M3 6h18M7 12h10M10 18h4"></path>
+              </svg>
+              <span id="sort-trigger-text">Sort: Group by Website</span>
+              <span style="font-size:9px; opacity:0.65;">&#9660;</span>
+            </button>
+          </div>
+
+          <div class="toolbar-right">
+            <button type="button" class="btn-icon dl-trigger-btn" id="btn-downloads-main" title="Downloads" aria-label="Downloads" style="width:28px; height:28px; border-color:var(--border); background:var(--bg-window); position:relative;">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"></path>
+                <polyline points="7 10 12 15 17 10"></polyline>
+                <line x1="12" y1="15" x2="12" y2="3"></line>
+              </svg>
+              <span class="dl-badge-dot" data-dl-dot></span>
+            </button>
+            <button type="button" class="btn-icon" id="btn-settings" title="Settings" aria-label="Settings" style="width:28px; height:28px; border-color:var(--border); background:var(--bg-window);">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="3"></circle>
+                <path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"></path>
+              </svg>
+            </button>
+            <button type="button" class="btn btn-primary" id="btn-new-profile">+ New Profile</button>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="profile-table">
+            <thead>
+              <tr>
+                <th id="th-profile" style="width: 34%;">Profile</th>
+                <th id="th-status" style="width: 16%;">Status</th>
+                <th id="th-note" style="width: 26%;">Notes</th>
+                <th id="th-actions" style="width: 24%; text-align: right;">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="profile-table-body"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- VIEW 2: ACTIVE ISOLATED PROFILE TAB -->
+      <section class="view-pane" id="view-profile" aria-label="Isolated Profile Browser"></section>
+    </main>
+
+    <!-- ==================== STATUS BAR ==================== -->
+    <footer class="status-bar">
+      <div class="status-bar-group" id="status-bar-stats"></div>
+      <div class="status-bar-group">
+        <button type="button" class="lang-pill-btn" id="sb-lang-btn" title="Change display language">
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10"></circle>
+            <path d="M2 12h20M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z"></path>
+          </svg>
+          <span id="sb-lang-label">EN</span>
+        </button>
+        <span>|</span>
+        <span class="mono-text" id="sb-clock">--:--:--</span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- ==================== POPOVERS ==================== -->
+  <div class="popover sort-popover" id="sort-popover" role="dialog" aria-label="Sort and Filter Websites"></div>
+  <div class="popover settings-popover" id="settings-popover" role="dialog" aria-label="Settings"></div>
+  <div class="popover downloads-popover" id="downloads-popover" role="dialog" aria-label="Downloads"></div>
+  <div class="popover quick-dropdown" id="quick-dropdown" role="menu" aria-label="Open Profile Tab"></div>
+  <div class="popover terminate-popover" id="terminate-popover" role="dialog" aria-label="Terminate and Note"></div>
+  <div class="popover note-popover" id="note-popover" role="dialog" aria-label="Edit Note and Status"></div>
+
+  <!-- ==================== MODAL: CREATE / EDIT PROFILE ==================== -->
+  <div class="modal-backdrop" id="profile-modal">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="pm-title">
+      <div class="modal-header">
+        <h3 id="pm-title">New Profile</h3>
+        <button type="button" class="btn-icon" id="pm-close-x" aria-label="Close">&#10005;</button>
+      </div>
+      <form id="profile-form">
+        <div class="modal-body">
+          <div class="field-group">
+            <label class="field-label" id="pm-label-name" for="pm-name">Profile Name</label>
+            <input type="text" class="field-input" id="pm-name" required placeholder="e.g., Claude Work #3" />
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" id="pm-label-url" for="pm-url">Target URL</label>
+            <div class="url-preview-row">
+              <div class="pm-logo-preview" id="pm-logo-preview"></div>
+              <input type="text" class="field-input" id="pm-url" required placeholder="https://claude.ai" />
+            </div>
+            <div class="quick-url-chips" id="pm-quick-urls">
+              <button type="button" class="url-chip" data-url="https://claude.ai">claude.ai</button>
+              <button type="button" class="url-chip" data-url="https://chatgpt.com">chatgpt.com</button>
+              <button type="button" class="url-chip" data-url="https://gemini.google.com">gemini.google.com</button>
+              <button type="button" class="url-chip" data-url="https://chat.deepseek.com">chat.deepseek.com</button>
+              <button type="button" class="url-chip" data-url="https://perplexity.ai">perplexity.ai</button>
+            </div>
+            <div class="field-hint" id="pm-domain-hint">Icon automatically resolved from target domain.</div>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" id="pm-label-email" for="pm-email">Account / Email</label>
+            <input type="text" class="field-input" id="pm-email" placeholder="e.g., work@gmail.com" />
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" id="pm-label-folder" for="pm-folder">Data Directory (--user-data-dir)</label>
+            <input type="text" class="field-input mono-text" id="pm-folder" required placeholder="claude_work_3" />
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" id="pm-label-note" for="pm-note">Note (displayed in profile list)</label>
+            <textarea class="field-textarea" id="pm-note" placeholder="Brief note regarding account quota, usage, or schedule..."></textarea>
+          </div>
+
+          <div class="field-group">
+            <label class="checkbox-row">
+              <input type="checkbox" id="pm-is-limited" />
+              <span id="pm-label-limited">Mark as limited (muted gray)</span>
+            </label>
+            <div class="limit-time-row" id="pm-limit-time-wrap">
+              <label class="field-label" id="pm-label-limit-time" for="pm-limit-time">Reset time (optional)</label>
+              <input type="time" class="field-input" id="pm-limit-time" />
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn" id="pm-cancel">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="pm-submit">Create Profile</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: CONFIRM (NO NATIVE confirm()) ==================== -->
+  <div class="modal-backdrop" id="confirm-modal">
+    <div class="modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="cm-title">
+      <div class="modal-header">
+        <h3 id="cm-title">Confirm Action</h3>
+        <button type="button" class="btn-icon" id="cm-close-x" aria-label="Close">&#10005;</button>
+      </div>
+      <div class="modal-body">
+        <p id="cm-message" style="margin:0; font-size:12.5px; color:var(--text-secondary); line-height:1.5;"></p>
+        <label class="checkbox-row" id="cm-delete-disk-wrap" style="display:none; margin-top:10px;">
+          <input type="checkbox" id="cm-delete-disk" />
+          <span id="cm-delete-disk-label" style="font-size:12px;">Also delete isolated browser data folder on disk</span>
+        </label>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn" id="cm-cancel">Cancel</button>
+        <button type="button" class="btn btn-danger" id="cm-confirm">Continue</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TOASTS ==================== -->
+  <div class="toast-container" id="toast-container" aria-live="polite"></div>
+
+  <script type="module" src="./main.ts"></script>
+</body>
+</html>
